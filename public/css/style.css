@@ -1,0 +1,262 @@
+/* style.css
+   Responsible for the look of the whole page: the colour palette (CSS
+   variables), typography, the hero's parallax layers, section spacing and the
+   map container. Bootstrap handles the grid and responsive breakpoints; this
+   file only adds our own theme on top, so it loads AFTER bootstrap.css. */
+
+/* ---------- Palette (single place to change colours) ---------- */
+:root {
+  --bg-paper: #FAF9F6;      /* main background */
+  --bg-midnight: #1A1B2E;   /* navbar, hero, footer, dark sections */
+  --accent-amber: #FFB703;  /* buttons, badges, highlights */
+  --accent-chili: #E63946;  /* wait alerts, must-order badges, active states */
+  --text-dark: #1E1E24;
+
+  /* Category colours, reused by the SVG placeholders and (Phase 4) map markers */
+  --cat-snacks: #FFB703;
+  --cat-drinks: #2A9D8F;
+  --cat-desserts: #F48FB1;
+  --cat-late-night: #2B2D5B;
+
+  /* Height of the sticky navbar, so anchor links do not hide under it */
+  --navbar-height: 64px;
+}
+
+/* ---------- Base typography ---------- */
+/* System fonts only: no external font download. The Traditional Chinese fonts
+   come first so Chinese text looks right on Mac, Windows and Android. */
+body {
+  background-color: var(--bg-paper);
+  color: var(--text-dark);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+
+/* Smooth anchor navigation (turned off for people who prefer reduced motion) */
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Each section starts below the sticky navbar when reached by an anchor link */
+section {
+  scroll-margin-top: var(--navbar-height);
+}
+
+.section-padding {
+  padding: 4rem 0;
+}
+
+.section-title {
+  font-weight: 700;
+}
+
+/* English subtitle under a Chinese heading */
+.subtitle-en {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+/* ---------- Bootstrap overrides: amber and chili buttons ---------- */
+.btn {
+  /* Large enough to tap comfortably on a phone */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-amber {
+  background-color: var(--accent-amber);
+  border-color: var(--accent-amber);
+  color: var(--text-dark);
+  font-weight: 600;
+}
+.btn-amber:hover,
+.btn-amber:focus {
+  background-color: #e6a500;
+  border-color: #e6a500;
+  color: var(--text-dark);
+}
+
+.btn-outline-amber {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+.btn-outline-amber:hover,
+.btn-outline-amber:focus {
+  background-color: var(--accent-amber);
+  color: var(--text-dark);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible,
+.navbar-toggler:focus-visible {
+  outline: 3px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+/* ---------- Navbar ---------- */
+.navbar-midnight {
+  background-color: var(--bg-midnight);
+  min-height: var(--navbar-height);
+}
+.navbar-midnight .navbar-brand {
+  color: var(--accent-amber);
+  font-weight: 700;
+}
+.navbar-midnight .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  /* Tall enough to tap in the collapsed phone menu */
+  padding: 0.75rem 1rem;
+}
+.navbar-midnight .nav-link:hover,
+.navbar-midnight .nav-link.active {
+  color: var(--accent-chili);
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--bg-midnight);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  /* Layers that move for parallax must not spill out of the hero */
+  overflow: hidden;
+}
+
+/* Every decorative layer sits behind the text. Phase 6 (GSAP) will move them. */
+.hero-layer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Lantern glow orbs */
+.hero-orb {
+  border-radius: 50%;
+  filter: blur(40px);
+}
+.hero-orb-amber {
+  width: 360px;
+  height: 360px;
+  top: 8%;
+  left: -80px;
+  background: radial-gradient(circle, rgba(255, 183, 3, 0.55), transparent 70%);
+}
+.hero-orb-chili {
+  width: 420px;
+  height: 420px;
+  bottom: -100px;
+  right: -100px;
+  background: radial-gradient(circle, rgba(230, 57, 70, 0.5), transparent 70%);
+}
+.hero-orb-small {
+  width: 200px;
+  height: 200px;
+  top: 55%;
+  left: 40%;
+  background: radial-gradient(circle, rgba(255, 183, 3, 0.3), transparent 70%);
+}
+
+/* Simple decorative shapes (a ring and a lantern-like pill) */
+.hero-shape-ring {
+  width: 140px;
+  height: 140px;
+  top: 18%;
+  right: 12%;
+  border: 3px solid rgba(255, 183, 3, 0.5);
+  border-radius: 50%;
+}
+.hero-shape-lantern {
+  width: 56px;
+  height: 80px;
+  top: 12%;
+  left: 55%;
+  background: var(--accent-chili);
+  border-radius: 50% / 40%;
+  box-shadow: 0 0 40px rgba(230, 57, 70, 0.7);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+}
+.hero h1 {
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  font-weight: 800;
+}
+.hero .lead {
+  max-width: 36rem;
+}
+.hero .accent {
+  color: var(--accent-amber);
+}
+
+/* ---------- Story cards ---------- */
+.story-card {
+  background: #fff;
+  border: 0;
+  border-top: 4px solid var(--accent-amber);
+  box-shadow: 0 6px 20px rgba(26, 27, 46, 0.08);
+}
+.story-card .story-icon {
+  font-size: 2rem;
+}
+
+/* ---------- Dark section (food map) ---------- */
+.section-dark {
+  background-color: var(--bg-midnight);
+  color: #fff;
+}
+
+/* ---------- Map ---------- */
+/* Leaflet draws nothing until its container has a height */
+#food-map {
+  height: 420px;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 2px solid var(--accent-amber);
+  background-color: #2a2c45;
+}
+@media (min-width: 1200px) {
+  #food-map {
+    height: 560px;
+  }
+}
+
+/* ---------- Empty-section markers (removed as each phase fills them) ---------- */
+.phase-note {
+  border: 2px dashed rgba(128, 128, 128, 0.5);
+  border-radius: 0.75rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  opacity: 0.8;
+}
+
+/* Small print under the stall directory */
+.sample-data-note {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  background-color: var(--bg-midnight);
+  color: rgba(255, 255, 255, 0.8);
+  padding: 2rem 0;
+}
+.site-footer a {
+  color: var(--accent-amber);
+}

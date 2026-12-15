@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!--
+  index.html
+  The single page of the site. It loads every library from a CDN (with exact
+  pinned versions), then our own scripts, and contains the page structure:
+  navbar, hero, story, map, stall directory and foodie passport.
+  In Phase 2 the map, directory and passport sections are empty skeletons;
+  later phases fill them in.
+-->
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>台中夜市美食地圖 | Taichung Night-Market Food Guide</title>
+  <meta name="description" content="A food guide to Taichung's Yizhong Street and Fengjia Night Market, with a live map, queue reports and a foodie passport.">
+
+  <!-- Libraries (exact versions, never "latest") -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+
+  <!-- Our own styles come last so they can override Bootstrap -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- ============ Navbar (collapses into a menu button below 768px) ============ -->
+  <nav class="navbar navbar-expand-md navbar-dark navbar-midnight sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="#home">🏮 台中夜市</a>
+      <button class="navbar-toggler" type="button"
+              data-bs-toggle="collapse" data-bs-target="#main-nav"
+              aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="main-nav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="#home">首頁 Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#map">美食地圖 Food Map</a></li>
+          <li class="nav-item"><a class="nav-link" href="#directory">攤位名錄 Stall Directory</a></li>
+          <li class="nav-item"><a class="nav-link" href="#passport">美食護照 Foodie Passport</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ============ Hero ============ -->
+    <!-- The hero-layer elements are only decoration. Phase 6 (GSAP) will move
+         them at different speeds while scrolling to create the parallax effect. -->
+    <header class="hero" id="home">
+      <div class="hero-layer hero-orb hero-orb-amber" data-speed="0.2"></div>
+      <div class="hero-layer hero-orb hero-orb-chili" data-speed="0.4"></div>
+      <div class="hero-layer hero-orb hero-orb-small" data-speed="0.3"></div>
+      <div class="hero-layer hero-shape-ring" data-speed="0.5"></div>
+      <div class="hero-layer hero-shape-lantern" data-speed="0.6"></div>
+
+      <div class="container hero-content py-5">
+        <p class="text-uppercase accent fw-semibold mb-2">Taichung · Taiwan</p>
+        <h1 class="mb-3">台中夜市<span class="accent">美食地圖</span></h1>
+        <p class="lead mb-4">
+          Taichung Night-Market &amp; Hidden Gems Food Guide.
+          Find what to eat on Yizhong Street and at Fengjia Night Market,
+          check how long the line is, and collect stamps in your own foodie passport.
+        </p>
+        <div class="d-grid d-sm-flex gap-3">
+          <a class="btn btn-amber btn-lg" href="#directory">看攤位 Browse Stalls</a>
+          <a class="btn btn-outline-amber btn-lg" href="#map">看地圖 Open the Map</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ Story cards (static; Phase 6 adds scroll reveals) ============ -->
+    <section class="section-padding" id="story">
+      <div class="container">
+        <h2 class="section-title text-center mb-5">
+          夜市故事
+          <span class="subtitle-en">The Night-Market Story</span>
+        </h2>
+        <div class="row g-4">
+          <div class="col-12 col-md-4">
+            <div class="card story-card h-100 story-reveal">
+              <div class="card-body">
+                <div class="story-icon">🍗</div>
+                <h3 class="h5 mt-2">一中街 Yizhong Street</h3>
+                <p class="mb-0">A student favourite near the university campuses, packed with fried chicken, bubble tea and shaved ice.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="card story-card h-100 story-reveal">
+              <div class="card-body">
+                <div class="story-icon">🏮</div>
+                <h3 class="h5 mt-2">逢甲夜市 Fengjia</h3>
+                <p class="mb-0">One of Taiwan's biggest night markets, famous for inventive snacks that keep the crowds up past midnight.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="card story-card h-100 story-reveal">
+              <div class="card-body">
+                <div class="story-icon">🌙</div>
+                <h3 class="h5 mt-2">深夜美食 Late-Night Bites</h3>
+                <p class="mb-0">Charcoal grills and sticky-rice sausages that stay open into the small hours, for the true night owls.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Food map (filled in Phase 4 by js/map.js) ============ -->
+    <section class="section-padding section-dark" id="map">
+      <div class="container">
+        <h2 class="section-title text-center mb-4">
+          美食地圖
+          <span class="subtitle-en">Food Map</span>
+        </h2>
+        <!-- Phase 4 adds the quick-jump buttons here. Leaflet draws into #food-map. -->
+        <div id="food-map"></div>
+        <p class="phase-note mt-3 mb-0">Map coming in Phase 4.</p>
+      </div>
+    </section>
+
+    <!-- ============ Vue app: directory + passport share one set of data ============ -->
+    <!-- Phase 3 will mount the Vue app on #app. Both sections sit inside it
+         because the stamp buttons in the directory and the stamp grid in the
+         passport use the same stalls and the same passport data. -->
+    <div id="app">
+
+      <!-- ============ Stall directory (Phase 3) ============ -->
+      <section class="section-padding" id="directory">
+        <div class="container">
+          <h2 class="section-title text-center mb-4">
+            攤位名錄
+            <span class="subtitle-en">Stall Directory</span>
+          </h2>
+          <p class="phase-note">Stall directory, filters and queue reporter coming in Phase 3.</p>
+          <p class="sample-data-note text-center mt-3 mb-0">
+            Sample data, may not reflect current hours or prices.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ Foodie passport (Phase 5) ============ -->
+      <section class="section-padding section-dark" id="passport">
+        <div class="container">
+          <h2 class="section-title text-center mb-4">
+            美食護照
+            <span class="subtitle-en">Foodie Passport</span>
+          </h2>
+          <p class="phase-note">Foodie passport coming in Phase 5.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ============ Footer ============ -->
+  <footer class="site-footer">
+    <div class="container text-center">
+      <p class="mb-1">台中夜市美食地圖 · Taichung Night-Market Food Guide</p>
+      <p class="mb-0 small">
+        University web design project. Map data ©
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.
+        See REFERENCES.md for all credits.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ============ Scripts (order matters) ============ -->
+  <!-- 1. Libraries: Bootstrap (navbar toggle), Vue, GSAP + ScrollTrigger, Leaflet -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.47/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- 2. Our code. map.js first because app.js calls window.FoodMap;
+          animations.js last so Vue has already built its part of the page. -->
+  <script src="/js/map.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/animations.js"></script>
+</body>
+</html>

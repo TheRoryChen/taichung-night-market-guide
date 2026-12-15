@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Snacks placeholder: fried chicken on a stick</title>
+  <!-- Placeholder drawn for this project (no external source). Amber = Snacks. -->
+  <rect width="400" height="300" fill="#FFB703"/>
+  <circle cx="320" cy="60" r="70" fill="#FFD166" opacity="0.6"/>
+  <circle cx="60" cy="260" r="90" fill="#FB8500" opacity="0.35"/>
+  <!-- stick -->
+  <rect x="120" y="205" width="170" height="10" rx="5" fill="#8D5524" transform="rotate(-25 205 210)"/>
+  <!-- fried chicken piece -->
+  <ellipse cx="215" cy="140" rx="85" ry="62" fill="#C77B1E" transform="rotate(-25 215 140)"/>
+  <ellipse cx="215" cy="140" rx="72" ry="50" fill="#E09A33" transform="rotate(-25 215 140)"/>
+  <circle cx="180" cy="125" r="7" fill="#C77B1E"/>
+  <circle cx="230" cy="110" r="6" fill="#C77B1E"/>
+  <circle cx="245" cy="160" r="8" fill="#C77B1E"/>
+  <circle cx="200" cy="165" r="5" fill="#C77B1E"/>
+</svg>
