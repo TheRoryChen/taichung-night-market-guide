@@ -74,4 +74,4 @@ Direction: full-screen photo stage per spot with a station name sign for previou
 - [x] C new page design and spot stage
 - [x] D realistic stamps, scrapbook, passport
 - [x] E realistic cover and 3D stamp
-- [ ] F tests, documents, polish
+- [x] F tests, documents, polish
