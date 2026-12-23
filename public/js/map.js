@@ -45,6 +45,17 @@
     }
   }
 
+  // On wide screens the headline covers the left of the map.
+  function coveredWidth() {
+    const headline = document.querySelector(".headline");
+    return getComputedStyle(headline).position === "absolute" ? headline.offsetWidth * 0.93 : 0;
+  }
+
+  // The map centre that puts `point` in the middle of the part you can see.
+  function visibleCentre(point, zoom) {
+    return map.unproject(map.project(point, zoom).subtract([coveredWidth() / 2, 0]), zoom);
+  }
+
   function show(country, animate) {
     let view = VIEWS[country];
     // A phone is too narrow to fit America and Asia at zoom 2.
@@ -53,9 +64,9 @@
     }
     markActiveButton(country);
     if (animate && !reducedMotion) {
-      map.flyTo(view.center, view.zoom);
+      map.flyTo(visibleCentre(view.center, view.zoom), view.zoom);
     } else {
-      map.setView(view.center, view.zoom, { animate: false });
+      map.setView(visibleCentre(view.center, view.zoom), view.zoom, { animate: false });
     }
   }
 
@@ -116,7 +127,7 @@
     const marker = markers[spotId];
     if (!marker) return;
     markActiveButton("");
-    map.setView(marker.getLatLng(), 13, { animate: false });
+    map.setView(visibleCentre(marker.getLatLng(), 13), 13, { animate: false });
     marker.openPopup();
   }
 
@@ -201,7 +212,7 @@
       .addTo(map);
     markActiveButton("");
     const points = nearest.map((entry) => [entry.spot.lat, entry.spot.lng]).concat([[here.lat, here.lng]]);
-    map.fitBounds(points, { padding: [40, 40], maxZoom: 13 });
+    map.fitBounds(points, { paddingTopLeft: [coveredWidth() + 40, 40], paddingBottomRight: [40, 90], maxZoom: 13 });
     document.getElementById("map-message").textContent =
       "Nearest: " + nearest.map((entry) => entry.spot.englishName + " (" + distanceText(entry.metres) + ")").join(", ");
   }

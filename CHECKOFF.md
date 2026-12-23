@@ -28,6 +28,10 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 **`public/js/app.js`** - the Vue app.
 - `data()` holds everything that can change. `computed` values (like
   `filteredSpots`, `points`, `rankName`) are worked out from data automatically.
+- The "stage" shows one place, `selected`. `step` moves to the neighbour, and
+  `centreInStrip` keeps the photo strip in the same spot.
+- `loadPhotos` reads `data/photos.json`: which photo belongs to which place, and
+  who to credit.
 - `callApi` wraps `fetch` and turns a 400 or 404 into an error.
 - `toggleCollect` sends the collect request, then plays the 3D stamp.
 
@@ -73,8 +77,13 @@ so it is never run as HTML.
 **Why not trust the file name of an upload?** It can be faked. The server checks
 the file's first bytes, limits it to 2 MB and picks its own name.
 
-**How does the carousel work?** A flex row that scrolls sideways, with
-`scroll-snap-type: x mandatory`. The arrow buttons call `scrollBy`.
+**How does the carousel work?** A flex row that scrolls sideways with CSS scroll
+snap: the photo strip (`.filmstrip`) and the scrapbook pages (`.book-pages`).
+
+**What is the station sign?** Buttons for the previous and next place in the
+filtered list. `neighbour` wraps round at both ends with `%`.
+
+**Why does each photo name its author?** Creative Commons licences require it.
 
 **How does parallax work?** ScrollTrigger with `scrub: true` ties each shape's
 position to the scrollbar.
@@ -93,3 +102,4 @@ spots and the demo are seeded again and visitors' data is lost.
 2. Change the stamp colour for Japan in `stamp-art.js`.
 3. Show three entries per scrapbook page instead of four (`scrapbook.js`).
 4. Add a spot to `seed/spots.json`, delete `data`, restart.
+5. Change the main red: `--vermilion` at the top of `style.css`.

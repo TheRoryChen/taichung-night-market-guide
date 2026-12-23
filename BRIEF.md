@@ -102,14 +102,17 @@ Collecting works on trust: nobody has to be at the place, so your teacher can tr
 
 ## Page sections and look
 
-Opening animation, map, stamp spot cards (search, country and type filters, ink
-report, locate, Google Maps link), leather scrapbook, passport (nickname,
+Opening animation, full-screen map with a headline, "the places" (one place fills
+the screen with its photo, a ticket and a station name sign; a sideways photo
+strip; search, country and type filters, ink report, show on map, Google Maps
+link), leather scrapbook, passport (nickname,
 progress, points at 25 per stamp, rank by thirds).
 
-Paper cream `#F4EFE4`, card `#FFFDF8`, ink navy `#23395B`, stamp red `#C8402F`,
-green `#2F6B4F`, amber `#8A5A00`, leather brown `#6B4226`. Ink status is always
-shown in words. Phone 1 column, tablet 2, desktop 3. Respect reduced motion.
-English interface with local names; a Chinese/English toggle is optional.
+Look: washi white `#F6F7F3`, indigo `#14235C`, vermilion `#E2331A`, brass
+`#D2A857`, moss `#1F6B4C`. Archivo for English, Noto Serif for local names. Real
+photos, leather and wood; stamps look inked onto paper. Ink status is always
+shown in words. Phone, tablet and desktop. Respect reduced motion. English
+interface with local names; a Chinese/English toggle is optional.
 
 ## Known limits
 

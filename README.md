@@ -17,7 +17,7 @@ passport and scrapbook.
 
 - Opening animation: Earth in space, flying to your country (Three.js, GSAP)
 - Map with pins, country outlines and "Near me" (Leaflet)
-- Stamp spot cards with search, filters and ink reports (Vue, Bootstrap)
+- One place per screen with its photo, a ticket and a station name sign; a sideways photo strip, search, filters and ink reports (Vue, Bootstrap)
 - Leather scrapbook that wears as you collect, with sideways pages (CSS scroll snap)
 - 3D stamp when you collect (Three.js)
 - Passport with points and ranks
@@ -31,6 +31,7 @@ passport and scrapbook.
 | `seed/` | Starting data: 35 stamp spots and the demo scrapbook |
 | `public/index.html`, `public/css/style.css` | The page |
 | `public/js/` | One file per feature (see `CHECKOFF.md`) |
+| `public/images/spots/`, `public/data/photos.json` | Place photos and their credits |
 | `3d/` | Blender files and the scripts that build them |
 
 ## Adding your own stamp scans

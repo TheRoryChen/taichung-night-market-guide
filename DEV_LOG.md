@@ -957,6 +957,32 @@ Reviewing the finished code showed that quick clicks could lose stamps, and some
 
 ---
 
+## Visual overhaul (2026-12-24)
+
+### Prompt
+
+> Can you carry on with more work I want the website to be as high res and realistic it should be very visually polarising and complete not basic cards
+
+Follow-up messages:
+
+> Just try to find as much work and polish it as much as you can I'm going to sleep
+
+> I'll give you changes when I wake up
+
+### Problem
+
+The page worked but looked like plain cards, with no pictures of the places.
+
+### Solving
+
+- New design: one place fills the screen with its photo, a paper ticket and a station name sign (previous and next place); a sideways photo strip; vermilion and indigo sections.
+- 35 freely licensed photos from Wikimedia Commons, each checked by eye and credited. Permission to download was asked first.
+- Real leather and wood textures (Poly Haven, CC0): new cover renders, desk background, and a 3D stamp with shadows, wood grain and paper. Sharper NASA Earth picture.
+- Stamp drawings now have the name round the ring, a picture for the kind of place and patchy ink.
+- Bugs: the Commons search kept answering "too busy", so photos are found through article and category pages instead. A NASA download hung and was stopped. The stamp lifted out of view. On phones the map buttons covered the headline, and on desktop the headline hid America in the world view.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

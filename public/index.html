@@ -218,12 +218,23 @@
         </div>
       </div>
     </section>
+
+    <details class="credits container">
+      <summary>Photo credits</summary>
+      <p>From Wikimedia Commons, resized for this site.</p>
+      <ul>
+        <li v-for="spot in spots.filter(photoOf)" :key="spot._id">
+          {{ spot.englishName }}: <a :href="photoOf(spot).page" target="_blank" rel="noopener">{{ photoOf(spot).title }}</a>
+          by {{ photoOf(spot).artist }}, <a v-if="photoOf(spot).licenceUrl" :href="photoOf(spot).licenceUrl" target="_blank" rel="noopener">{{ photoOf(spot).licence }}</a><span v-else>{{ photoOf(spot).licence }}</span>
+        </li>
+      </ul>
+    </details>
   </main>
 
   <footer class="site-footer">
     <div class="container">
       <p>No login: anyone who knows your nickname can see and change your passport and scrapbook.</p>
-      <p>Map © OpenStreetMap contributors. Earth image: NASA Earth Observatory. Country outlines: Natural Earth. Leather and wood textures: Poly Haven. Place photos: Wikimedia Commons, credited on each ticket and in <a href="data/photos.json">the photo list</a>.</p>
+      <p>Map © OpenStreetMap contributors. Earth image: NASA Earth Observatory. Country outlines: Natural Earth. Leather and wood textures: Poly Haven. Place photos: Wikimedia Commons, credited on each ticket and under "Photo credits".</p>
     </div>
   </footer>
 
