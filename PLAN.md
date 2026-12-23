@@ -52,3 +52,15 @@ Code rules stay the same: simple code, Vue Options API, no build step, pinned ve
 - **3D stamp:** correct picture is printed, Skip works, reduced motion works, runs smoothly on a phone.
 - **Spots:** every one has a source link, and its pin is on the right place.
 - **Live site:** repeat the main steps on the Render link.
+
+## Progress (overnight, 2026-12-24)
+
+- [x] 0 commit
+- [x] 1 page, spot cards, passport
+- [x] 2 scroll animations
+- [x] 3 scrapbook
+- [ ] 4 leather cover
+- [ ] 5 map outlines, Near me
+- [ ] 6 3D stamp reward
+- [ ] 7 finish, tests, CHECKOFF.md
+- [ ] 8 polish

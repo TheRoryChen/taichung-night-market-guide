@@ -71,26 +71,43 @@
     return box;
   }
 
-  async function loadPins() {
-    const message = document.getElementById("map-message");
-    message.textContent = "Loading stamp spots…";
-    try {
-      const response = await fetch("/api/spots");
-      if (!response.ok) {
-        throw new Error("status " + response.status);
-      }
-      const spots = await response.json();
-      for (const spot of spots) {
-        const icon = L.divIcon({ className: "pin pin-" + spot.inkStatus, iconSize: [20, 20] });
-        L.marker([spot.lat, spot.lng], { icon: icon, title: spot.englishName })
-          .bindPopup(buildPopup(spot))
-          .addTo(pinLayer);
-      }
-      message.textContent = spots.length + " stamp spots. Click a pin for details.";
-    } catch (error) {
-      console.error(error);
-      message.textContent = "Could not load the stamp spots. Please reload the page.";
+  const markers = {}; // spot id -> marker
+
+  function pinIcon(spot) {
+    return L.divIcon({ className: "pin pin-" + spot.inkStatus, iconSize: [20, 20] });
+  }
+
+  // Called by app.js on the first load and on every refresh. Existing pins are
+  // updated in place, so an open popup does not jump away.
+  function updateSpot(spot) {
+    if (!markers[spot._id]) {
+      markers[spot._id] = L.marker([spot.lat, spot.lng], { icon: pinIcon(spot), title: spot.englishName, alt: spot.englishName })
+        .bindPopup(buildPopup(spot))
+        .addTo(pinLayer);
+      markers[spot._id].inkStatus = spot.inkStatus;
+      return;
     }
+    const marker = markers[spot._id];
+    if (marker.inkStatus !== spot.inkStatus) {
+      marker.setIcon(pinIcon(spot));
+      marker.setPopupContent(buildPopup(spot));
+      marker.inkStatus = spot.inkStatus;
+    }
+  }
+
+  function setSpots(spots) {
+    for (const spot of spots) {
+      updateSpot(spot);
+    }
+    document.getElementById("map-message").textContent = spots.length + " stamp spots. Click a pin for details.";
+  }
+
+  function focusSpot(spotId) {
+    const marker = markers[spotId];
+    if (!marker) return;
+    markActiveButton("");
+    map.setView(marker.getLatLng(), 13, { animate: false });
+    marker.openPopup();
   }
 
   function dropPins() {
@@ -114,9 +131,15 @@
 
   const homeCountry = guessCountry();
   show(homeCountry, false);
-  loadPins();
 
-  window.SpotMap = { homeCountry: homeCountry, show: show, dropPins: dropPins };
+  window.SpotMap = {
+    homeCountry: homeCountry,
+    show: show,
+    dropPins: dropPins,
+    setSpots: setSpots,
+    updateSpot: updateSpot,
+    focusSpot: focusSpot,
+  };
 
   // Safety net: if the globe script never starts (for example the 3D library
   // did not download), uncover the page instead of leaving a dark screen.

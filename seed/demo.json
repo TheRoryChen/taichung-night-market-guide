@@ -1,0 +1,8 @@
+{
+  "username": "demo",
+  "collectedSpotIds": ["tw-taipei-station", "tw-taichung-station", "tw-tainan-station", "tw-kaohsiung-station", "jp-kyoto-station", "kr-gyeongbokgung"],
+  "items": [
+    { "kind": "ticket", "title": "Sample ticket", "note": "A drawing made for this demo.", "spotId": "tw-tainan-station", "file": "ticket.jpg" },
+    { "kind": "photo", "title": "Sample picture", "note": "A drawing made for this demo.", "spotId": null, "file": "photo.jpg" }
+  ]
+}

@@ -72,6 +72,34 @@ async function seedIfEmpty() {
   console.log("Seeded " + spots.length + " stamp spots");
 }
 
+// A ready-made passport and scrapbook under the nickname "demo", so there is
+// something to look at even right after Render has wiped the data.
+async function seedDemoIfEmpty() {
+  const passports = await passportsDb.countAsync({});
+  const items = await scrapbookDb.countAsync({});
+  if (passports > 0 || items > 0) {
+    return;
+  }
+
+  const seedDir = path.join(__dirname, "seed");
+  const demo = JSON.parse(fs.readFileSync(path.join(seedDir, "demo.json"), "utf8"));
+  await passportsDb.insertAsync({ username: demo.username, collectedSpotIds: demo.collectedSpotIds });
+  for (const item of demo.items) {
+    const fileName = crypto.randomUUID() + ".jpg";
+    await fs.promises.copyFile(path.join(seedDir, "demo", item.file), path.join(UPLOAD_DIR, fileName));
+    await scrapbookDb.insertAsync({
+      username: demo.username,
+      kind: item.kind,
+      title: item.title,
+      note: item.note,
+      spotId: item.spotId,
+      fileName: fileName,
+      createdAt: new Date().toISOString(),
+    });
+  }
+  console.log("Seeded the demo scrapbook");
+}
+
 // ---------------------------------------------------------------------------
 // Small helper functions
 // ---------------------------------------------------------------------------
@@ -92,6 +120,11 @@ function cleanText(rawText, minLength, maxLength) {
 
 function cleanUsername(rawUsername) {
   return cleanText(rawUsername, 1, MAX_USERNAME_LENGTH);
+}
+
+// Checked on every request, so a scan added while the server runs shows up.
+function hasScan(spotId) {
+  return fs.existsSync(path.join(__dirname, "public", "images", "stamps", spotId + ".png"));
 }
 
 async function findSpot(spotId) {
@@ -174,6 +207,9 @@ const upload = multer({
 // Sorted so the order is the same every time (NeDB gives no order guarantee).
 app.get("/api/spots", async (req, res) => {
   const spots = await spotsDb.findAsync({}).sort({ country: 1, englishName: 1 });
+  for (const spot of spots) {
+    spot.hasScan = hasScan(spot._id);
+  }
   res.json(spots);
 });
 
@@ -196,7 +232,9 @@ app.post("/api/spots/:id/ink", async (req, res) => {
     { $set: { inkStatus: body.inkStatus, inkUpdated: new Date().toISOString() } },
     { returnUpdatedDocs: true }
   );
-  res.json(result.affectedDocuments);
+  const updated = result.affectedDocuments;
+  updated.hasScan = hasScan(updated._id);
+  res.json(updated);
 });
 
 // ---------------------------------------------------------------------------
@@ -350,6 +388,7 @@ app.use((err, req, res, next) => {
 // Seed first, then listen, so the first request already sees the spots.
 async function startServer() {
   await seedIfEmpty();
+  await seedDemoIfEmpty();
   // Express 5 passes an error here when the port is taken, usually by an older
   // copy of this server. Without this check we would claim to be running.
   app.listen(PORT, (error) => {

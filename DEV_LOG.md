@@ -876,6 +876,27 @@ The opening animation (Earth, zoom to the visitor's country, moving stars) had t
 
 ---
 
+## Page, passport, scroll animations and scrapbook (2026-12-24, overnight)
+
+### Prompt
+
+> Ive restarted claude I am about to sleep so I want you to a lot of the heavy work when i sleep keep in mind usage though I ll sleep about 8 hours so feel free to run as long as usage is fine and if usage resets you can carry on
+
+### Problem
+
+The spot list, passport and scrapbook did not exist yet, and the teacher requires Vue, Bootstrap, GSAP ScrollTrigger and a sideways CSS carousel.
+
+### Solving
+
+- `app.js` (Vue): spot cards, search and filters, ink reports, Locate, Google Maps link, nickname passport with points and ranks.
+- `animations.js`: parallax shapes and fade-ins with ScrollTrigger.
+- `scrapbook.js` (Vue component): scroll-snap pages, tabs, picture shrunk to JPEG in the browser, large view, delete.
+- `stamp-art.js` draws a stamp for each spot until a scan is added.
+- A `demo` nickname is seeded with drawn sample pictures, clearly labelled as not real.
+- Tested in a hidden Chrome: collect, open the book, upload, open and delete.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->
