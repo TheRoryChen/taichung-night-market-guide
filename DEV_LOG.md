@@ -778,6 +778,104 @@ The approved idea needed its own brief and plan before any code.
 
 ---
 
+## Save point and clearing the night-market build (2026-12-23)
+
+### Prompt
+
+> yes commit it locally as a save point but the trail stamp idea has been reviewed and accepted
+
+### Problem
+
+The night-market code had to go without losing uncommitted work.
+
+### Solving
+
+- Committed everything locally as `6e12f6e` (not pushed).
+- Then deleted `server.js`, `public/` and `data/`. The code can be recovered from that commit; `data/` (saved passports and queue reports) is git-ignored and cannot.
+- Replaced `README.md` with a short Stamp Trail one and noted in the brief that the idea is accepted.
+
+---
+
+## Going worldwide: scrapbook, 3D stamp and opening animation (2026-12-24)
+
+### Prompts
+
+> THe plan was approved but the teacher wants it to not just be taichung but multiple countries including the whole of taiwan can you do some research and plan how to implement it i was thinking of rendering like a world map and then it uses web browser data to zoom into your country and then you can start to collect the stamps there and then another feature would be that I would scan the stamps and have a 2d render and then people can have like a scrap book in the website where they upload their images of the stamp so when you open the scrapbook and click on the stamp it opens up the image some people also collect train tickets and pictures i want to incoperate that too and I want like a 3d stamp animation for each time someone collects a stamp it would stamp and show them the stamp like a game reward achievement we could probably use a blender mcp to create the animations and objects
+
+> Its fine if there are clashing products hes already approved it as long as its a stamp collection and photo scrapbook it should be okay and yes use auto mode should i set up the blender mcp if you can stetup it yourself do that I want the openign animation to be the world in space and it zooms in to taiwan and  then we get to see the stamp locations
+
+> You dont have to include the three similar products as refferences its okay and yes do it in auto mode and also the scrap book should have an opening animation the scapbook should look like a semi new scrap book and as theres more stamps it gets more worn in it should be a leather scrap book
+
+### Problem
+
+The approved idea had to cover several countries and gain new features.
+
+### Solving
+
+- The assistant researched sources for real spots, hosting limits and the Blender MCP, then asked four questions (countries, photo storage, scans, time left).
+- The approved plan is in `PLAN.md`; `BRIEF.md` was rewritten to match.
+
+---
+
+## Phases 1 to 3: documents, Blender MCP, stamp spots, design (2026-12-24)
+
+### Prompt
+
+The three prompts in the entry above (plan approval was given in the app).
+
+### Problem
+
+The new features needed documents, a 3D tool, real spot data and a design before any code.
+
+### Solving
+
+- Rewrote `BRIEF.md`, `PLAN.md` and the README title.
+- Set up MCP for Blender (project only, telemetry off), installed and enabled its add-on. The first install failed with "Could not find a Blender user addons directory" because Blender had never made one; fixed by creating it and setting `BLENDERMCP_ADDONS_DIR`.
+- Gathered 35 spots into `seed/spots.json` (20 Taiwan, 5 Japan, 5 Korea, 5 USA). Bugs on the way: some official sites did not load (nps.gov timeouts, a Korean site returning errors), so search results and blogs filled the gaps; three map lookups failed and one matched a shop instead of the station, fixed with different search words.
+- Added a "Worldwide version" page to the Figma file: space opening, map, leather scrapbook (semi-new and worn), open scrapbook, stamp reward. These are schematic placeholders.
+
+---
+
+## Realistic Earth and phase 4, the server (2026-12-24)
+
+### Prompt
+
+> I want the world more realistic like a nasa image 3 d if that was part of the plan yes continue
+
+### Problem
+
+The Earth in the Figma design was cartoon circles, and the new site had no server.
+
+### Solving
+
+- Downloaded NASA's Blue Marble image and rendered a 3D preview in Blender with a script (the Blender MCP tools had not loaded yet). Put it in the Figma opening frame.
+- Wrote `server.js`: spots, ink reports, passport and scrapbook uploads, with `multer` for files.
+- Tested all routes and error cases in a temporary copy: they passed, including a non-JPEG, a file over 2 MB, a 31st item, and a restart keeping data.
+
+---
+
+## Opening animation, first map and browser testing (2026-12-24)
+
+### Prompt
+
+> I'm not at my computer now so can you test it yourself in a loop and make sure it works ideally when the animation zooms in to the country the stars also move can you restart Claude code yourself or do you mean I need to open and close nvim
+
+### Problem
+
+The opening animation (Earth, zoom to the visitor's country, moving stars) had to be built and checked without me.
+
+### Solving
+
+- Built `index.html`, `style.css`, `map.js` (pins, country buttons) and `globe.js` (Three.js globe, star streaks, GSAP timeline).
+- Tested in a hidden Chrome with a script: six time zones, skip, replay, Escape, reduced motion, phone size, slow network and blocked files. The full set passed five times in a row.
+- Bug: every pin sat in the top-left corner, because the drop animation used CSS `transform`, which Leaflet uses to place pins. Fixed with the `translate` property.
+- Bug (found reading the code): Skip pressed before the Earth image loaded would not stick. Fixed with a `skipRequested` flag.
+- Bug: a reload flashed a dark screen. `map.js` now uncovers the page at once.
+- Bug: on a phone the map ran past the screen and hid the map credit. Fixed with a flex column layout.
+- My test server created `data/` in the repository; it held only seed data and was removed.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

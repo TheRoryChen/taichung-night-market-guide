@@ -1,46 +1,54 @@
-# Build Plan: Taichung Stamp Trail
+# Build Plan: 集章之旅 Stamp Trail
 
-See `BRIEF.md` for what is being built. One phase at a time.
+See `BRIEF.md` for what is being built. Phases 1 to 3 run without stopping. From
+phase 4, one phase at a time: the assistant explains what was built, asks me 3
+check-off questions, updates `DEV_LOG.md` and `REFERENCES.md`, and waits for
+"next".
 
-After each phase the assistant: explains what was built in plain English, asks me
-3 check-off questions, adds a `DEV_LOG.md` entry, updates `REFERENCES.md`, and
-waits for me to test and say "next".
+## Phases
 
-| Phase | Build | How we test |
+Phase 9 (space opening) was built early, on 2026-12-24, with a first version of the
+map from phase 6. Country outlines and "Near me" are still to do.
+
+| # | Build | You do |
 | --- | --- | --- |
-| 0 | Check real stamp spots (at least 8): stamp exists, place, hours, pin, source. No code | I approve the list |
-| 1 | Clear out the night-market code. `package.json`, `server.js`, NeDB, seeding, 4 API routes | `curl` each route, including errors |
-| 2 | `index.html` layout, `style.css` palette, our own stamp drawings | Open in the browser |
-| 3 | `app.js`: spot cards, filters, ink reports | Browser, no console errors |
-| 4 | `map.js`: Leaflet pins, popups, jump buttons, Locate | Pins sit on the right places |
-| 5 | Carousel and passport | Collect, reload, still collected |
-| 6 | `animations.js`: parallax and scroll reveals | Also with reduced motion on |
-| 7 | Phone and tablet check, `README.md`, credits | Full walkthrough |
-| 8 | GitHub push and Render deploy (I do the sign-ins) | Live link works |
+| 1 | Rewrite `BRIEF.md` and `PLAN.md`. Name: **集章之旅 Stamp Trail** unless you want another | Nothing |
+| 2 | Set up the Blender MCP | Restart Claude Code once |
+| 3 | Find and check about 35 real spots with sources; add the space opening, map, leather scrapbook (new and worn) and stamp reward to Figma | Approve the list and look, start scanning |
+| 4 | Server, database, all 7 routes (demo scrapbook moves to phase 8, when there are images) | Test |
+| 5 | Page layout, spot cards, filters, ink reports, passport | Test |
+| 6 | Map, countries, Near me | Test |
+| 7 | **First Render deploy**, early so problems show up in time | GitHub and Render sign-ins |
+| 8 | Leather scrapbook: Blender covers, opening, wear, uploads | Test with real photos |
+| 9 | Space opening | Test |
+| 10 | Blender stamp and 3D stamp reward | Test |
+| 11 | Scroll animations, phone check, credits, final deploy, check-off practice | Full walkthrough |
+
+Aim to finish phases 1 to 7 in the first week and 8 to 11 in the second.
+
+**If time runs short, cut in this order:** ink pad model, Near me, Tickets and Photos tabs. Never cut Vue, Bootstrap, GSAP, the carousel or the AI log, because they are required.
 
 ## Files
 
-```
-server.js            Express, NeDB, seed data, API
-package.json
-public/index.html    One page
-public/css/style.css
-public/js/map.js     Leaflet; exposes window.SpotMap
-public/js/app.js     Vue: calls the API, filters, reports, passport
-public/js/animations.js
-public/images/
-```
+- **New:** `server.js`, `seed/spots.json`, `public/index.html`, `public/css/style.css`, `public/js/{globe,map,app,stamp3d,animations}.js`, `public/images/{earth,cover-new,cover-worn}.jpg`, `public/data/countries.geojson`, `public/models/stamp.glb`, `3d/{stamp,scrapbook}.blend`
+- **Changed:** `BRIEF.md`, `PLAN.md`, `README.md`, `REFERENCES.md`, `DEV_LOG.md`, `package.json`
+- **Reused from commit `6e12f6e`:**
+  - `server.js`: `cleanUsername`, `toggleStamp`, `buildPassportResponse`, `seedIfEmpty`, `startServer`, error handler
+  - `map.js`: the `window.FoodMap` pattern and its reduced-motion `flyTo`
+  - `app.js`: `callApi`, `postJson`, the filters and carousel arrows
+  - `animations.js`: hero parallax and `revealOnScroll`
 
-## Reused from the night-market build
+Code rules stay the same: simple code, Vue Options API, no build step, pinned versions, comments that say why.
 
-The structure is the same, so the earlier code (kept in git history) can guide
-this one: stall becomes spot, queue report becomes ink report, stamp becomes
-collect.
+## Verification
 
-## Risks
-
-- **Too few checkable spots:** phase 0 comes first so we find out early.
-- **Spot details change:** each card links to Google Maps and shows a
-  "check before you go" note.
-- **Time:** the Chinese toggle and Three.js are left out unless everything else
-  is finished.
+- **Server:** `curl` all 7 routes, including a bad nickname, unknown spot, non-JPEG file, file over 2 MB and a 31st item. Test in a temporary copy so your data is untouched.
+- **Restart:** data stays after a normal restart; deleting `data/` brings back the spots and demo scrapbook.
+- **Opening:** plays once, Skip works, ends exactly on the map, reduced motion goes straight to the map.
+- **Map:** set Chrome to Taipei, Tokyo, Seoul, New York and Paris time zones. The first four land on their own country; Paris lands on Taiwan. Also test with location refused.
+- **Blender MCP:** `claude mcp list` shows it connected, and it can read an empty scene.
+- **Scrapbook:** upload a stamp, a ticket and a photo, reload, open each, delete one.
+- **Scrapbook wear:** check the cover at 0, half and all stamps, and that it opens and closes on phone and desktop.
+- **3D stamp:** correct picture is printed, Skip works, reduced motion works, runs smoothly on a phone.
+- **Spots:** every one has a source link, and its pin is on the right place.
+- **Live site:** repeat the main steps on the Render link.

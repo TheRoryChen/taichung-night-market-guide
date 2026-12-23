@@ -96,3 +96,36 @@ None. No code or design was copied from another website or tutorial. The code wa
   - https://flower0616.com/post-226934086/
   - https://flower0616.com/post-226950988/
   - https://www.mrmantter.com/post/taichung-prefectural-hall-reopening-october-2026-guide
+
+## Added for Stamp Trail
+
+- multer 2.5.0 (file uploads): https://github.com/expressjs/multer
+- Bootstrap 5.3.9: https://getbootstrap.com
+- Leaflet 1.9.4: https://leafletjs.com
+- GSAP 3.15.1: https://gsap.com
+- Three.js 0.188.0: https://threejs.org
+- Map tiles: OpenStreetMap, https://www.openstreetmap.org/copyright
+- Earth image (`public/images/earth.jpg`): NASA Earth Observatory, Blue Marble: Next Generation,
+  topography and bathymetry, August 2004, resized to 4096×2048.
+  https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+  Also used for the preview render `stamp-trail-concept/opening-earth.png` (Blender 5.3).
+- MCP for Blender (development tool): https://github.com/ahujasid/blender-mcp
+
+## Stamp spot data (`seed/spots.json`, gathered 2026-12-24)
+
+- Keelung Station, Taipei Station, Banqiao Station, Taoyuan Station, Hsinchu Station, Miaoli Station, Taichung Station, Changhua Station, Douliu Station, Chiayi Station, Tainan Station, Kaohsiung Station, Pingtung Station, Taitung Station, Chishang Station, Hualien Station, Yilan Station, Ruifang Station, Shifen Station, Jiji Station: https://www.railway.gov.tw/tra-tip-web/tip/file/e58b6c12-3d4f-4807-870b-ceba80b82082
+- Tokyo Station, Shibuya Station: https://justgonewandering.com/how-to-find-eki-stamps-japan/
+- Kyoto Station: https://justgonewandering.com/eki-stamps-kyoto/
+- Osaka Station: https://justgonewandering.com/eki-stamps-osaka/
+- Hiroshima Station: https://miastravelmemoirs.com/the-ultimate-guide-to-collecting-eki-stamps-in-japan/
+- Gyeongbokgung Palace, Changdeokgung Palace, Jongmyo Shrine, Daereungwon Tomb Park, Cheomseongdae Observatory: https://launshae.com/blog/where-to-find-stamps-in-korea/
+- Statue of Liberty: https://www.nps.gov/thingstodo/liberty-info-center.htm
+- Washington Monument: https://www.nps.gov/places/nama-250-stamp-locations.htm
+- Grand Canyon South Rim: https://www.nps.gov/grca/planyourvisit/visitorcenters.htm
+- Golden Gate Bridge: https://www.nps.gov/prsf/planyourvisit/bridge-pavilion.htm
+- Yosemite Valley: https://www.nps.gov/yose/planyourvisit/upload/Yosemite-Guide-52-1-508V3.pdf
+- Map positions: OpenStreetMap, via the Nominatim search service (data © OpenStreetMap contributors, ODbL).
+  The Golden Gate pin uses the cafe next to the Welcome Center.
+
+Caveats: the Taiwan Railway list is for a 2022 campaign stamp, so stamps may have moved. Japan and Korea
+come from travel blogs. None of these spots has been visited to confirm.

@@ -1,7 +1,7 @@
 {
-  "name": "taichung-night-market-guide",
+  "name": "stamp-trail",
   "version": "1.0.0",
-  "description": "Taichung night-market and hidden gems food guide (university web design final project)",
+  "description": "Stamp Trail: a commemorative stamp map and scrapbook (university web design final project)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -12,6 +12,7 @@
   "license": "MIT",
   "dependencies": {
     "@seald-io/nedb": "4.1.2",
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "multer": "2.5.0"
   }
 }

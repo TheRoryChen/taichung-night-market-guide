@@ -1,348 +1,151 @@
 // server.js
-// Responsible for the whole backend of the Taichung Night-Market guide:
-//   1. Creating the two NeDB databases (stalls and passports) in ./data/
-//   2. Seeding the stalls the first time the server starts (or after a wipe)
-//   3. Serving the static frontend from ./public
-//   4. The four REST API endpoints the Vue app talks to
+// Responsible for the whole backend of Stamp Trail:
+//   1. Three NeDB databases in ./data/: spots, passports and scrapbook items
+//   2. Seeding the spots from seed/spots.json when the database is empty
+//   3. Serving the frontend from ./public and uploaded photos from ./data/uploads
+//   4. The seven REST API routes the Vue app talks to
 //
 // Known limitation: Render's free tier has no persistent disk, so ./data/ is
-// wiped on every restart, redeploy and wake-up. That is why stalls are
-// re-seeded whenever the stalls database is empty, and why queue reports and
-// passports reset. This is accepted and documented for this class project.
+// wiped on restart or after idle time. Spots are re-seeded; ink reports,
+// passports and uploads start again. This is accepted for a class project.
+//
+// There is no login. Anyone who knows a nickname can see and change that
+// person's passport and scrapbook.
 
 const express = require("express");
+const multer = require("multer");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const Datastore = require("@seald-io/nedb");
 
-// Render tells us which port to use through the PORT environment variable.
-// Locally that variable does not exist, so we fall back to 3000.
+// Render tells us which port to use. Locally we fall back to 3000.
 const PORT = process.env.PORT || 3000;
 
 // ---------------------------------------------------------------------------
 // Constants used for validation and scoring
 // ---------------------------------------------------------------------------
 
-const VALID_WAIT_STATUSES = ["No Wait", "15 min", "30+ min", "Sold Out"];
+// "Unknown" is not in this list: a visitor cannot report that they don't know.
+const VALID_INK_STATUSES = ["Good", "Faded", "Dry", "Missing"];
+const VALID_ITEM_KINDS = ["stamp", "ticket", "photo"];
 const POINTS_PER_STAMP = 25;
 const MAX_USERNAME_LENGTH = 20;
+const MAX_TITLE_LENGTH = 60;
+const MAX_NOTE_LENGTH = 200;
+const MAX_ITEMS_PER_USER = 30;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const USERNAME_ERROR = "username must be 1-" + MAX_USERNAME_LENGTH + " characters";
 
 // ---------------------------------------------------------------------------
-// Databases
+// Folders and databases
 // ---------------------------------------------------------------------------
 
-// data/ is git-ignored, so it does not exist on a fresh clone or a fresh
-// Render deploy. NeDB would fail to write its files without the folder.
+// data/ is git-ignored, so it does not exist on a fresh clone or deploy.
 const DATA_DIR = path.join(__dirname, "data");
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-// autoload: true makes NeDB read the file from disk as soon as we create the
-// datastore. Each document gets an automatic _id, which we use as the stall id.
-const stallsDb = new Datastore({
-  filename: path.join(DATA_DIR, "stalls.db"),
-  autoload: true,
-});
-const passportsDb = new Datastore({
-  filename: path.join(DATA_DIR, "passports.db"),
-  autoload: true,
-});
-
-// ---------------------------------------------------------------------------
-// Seed data
-// ---------------------------------------------------------------------------
-
-// STALL DATA, made as real as I could find (checked on 2026-12-16):
-//   - lat/lng: the exact pin of each shop on its Google Maps place page.
-//   - hours: the weekly opening hours shown on that same Google Maps page.
-//   - priceNum: the price of the "mustOrder" dish, from the source named in each
-//     stall's comment (all listed in REFERENCES.md). Prices change, so the
-//     frontend still shows the "Sample data" note.
-//   - image: a freely licensed photo of the dish (credits in REFERENCES.md and in
-//     the page footer). These are photos of the DISH, not of the shop itself.
-// All eleven stalls are real shops (checked on 2026-12-16). Two of them replaced
-// earlier made-up examples; the comment on each says what it replaced.
-// Plain objects with no _id: NeDB adds the _id when we insert them.
-const seedStalls = [
-  // ---- Yizhong Street ----
-  {
-    // Price: NT$90 for the giant cutlet (blog posts from 2024).
-    name: "一中豪大雞排",
-    englishName: "Crispy Giant Fried Chicken",
-    market: "Yizhong Street",
-    category: "Snacks",
-    priceNum: 90,
-    hours: "Tue–Fri 15:00–23:00, Sat 12:30–23:00, closed Sun & Mon",
-    vegetarian: false,
-    openLate: false,
-    lat: 24.149027,
-    lng: 120.684818,
-    image: "/images/fried-chicken.jpg",
-    mustOrder: "Giant fried chicken cutlet",
-    description:
-      "A plate-sized fried chicken cutlet, crunchy outside and juicy inside. Eat it hot while strolling.",
-  },
-  {
-    // Price: NT$45 for the standard bowl (blog from July 2024; a 2020 blog said NT$40).
-    name: "一中豐仁冰",
-    englishName: "Fengren Sour Plum Shaved Ice",
-    market: "Yizhong Street",
-    category: "Desserts",
-    priceNum: 45,
-    hours: "12:00–22:00, closed Tue",
-    vegetarian: true,
-    openLate: false,
-    lat: 24.148926,
-    lng: 120.686612,
-    image: "/images/shaved-ice.jpg",
-    mustOrder: "Fengren ice: sour plum ice, honey beans and milk ice cream",
-    description:
-      "A Taichung classic for about 70 years: shaved ice with sour plum syrup, sweet honey beans and scoops of milk ice cream.",
-  },
-  {
-    // Replaces the old stall 3 (Tiger Sugar), whose Yizhong Street branch is
-    // permanently closed on Google Maps. Real shop: 一中鳳梅冰, No. 83-1 Yizhong St.
-    // Hours and pin: Google Maps. Price: NT$40 for a large pearl or grass-jelly
-    // milk tea (the newest article I found, about 4 months old; older articles said
-    // NT$25, a long-running special).
-    name: "一中鳳梅冰",
-    englishName: "Fengmei Ice Pearl Milk Tea",
-    market: "Yizhong Street",
-    category: "Drinks",
-    priceNum: 40,
-    hours: "09:00–22:30",
-    vegetarian: true,
-    openLate: false,
-    lat: 24.14931,
-    lng: 120.684907,
-    image: "/images/boba-milk.jpg",
-    mustOrder: "Pearl milk tea or grass-jelly milk tea, large cup",
-    description:
-      "A small old-style drink stall on Yizhong Street, known for cheap milk teas with pearls or grass jelly, served in retro flower-patterned cups.",
-  },
-  {
-    // Replaces the old stall 4, which was not a real shop. Real shop: 鍋湯滙24H
-    // (台中一中), No. 30 Yucai N Rd, about 450 m north of the middle of Yizhong
-    // Street. Open 24 hours (Google Maps). Price: NT$170 for the original pork hot
-    // pot (recent Uber Eats menu; a 2024 review said NT$160). The self-serve bar
-    // is included in the price.
-    name: "鍋湯滙24H(台中一中)",
-    englishName: "Guo Tang Hui 24H Pork Hot Pot",
-    market: "Yizhong Street",
-    category: "Late-Night",
-    priceNum: 170,
-    hours: "Open 24 hours",
-    vegetarian: false,
-    openLate: true,
-    lat: 24.152217,
-    lng: 120.687227,
-    image: "/images/hot-pot.jpg",
-    mustOrder: "Original pork hot pot, with the free self-serve bar",
-    description:
-      "A single-person hot pot restaurant that never closes, just north of Yizhong Street. Every pot comes with an all-you-can-eat bar of noodles, rice, drinks, ice cream and popcorn.",
-  },
-  {
-    // Replaces the old stall 5 (鉄板伍味), which Google Maps shows as permanently
-    // closed. Real shop: ADD coffee (艾得咖啡) 一中總店, No. 81-1 Taiping Rd.
-    // Hours and pin: Google Maps. Price: NT$60 for a large Double-Q milk tea
-    // (blog from 2022, the oldest source here, so it may have gone up).
-    name: "艾得咖啡 一中總店",
-    englishName: "ADD Coffee Double-Q Milk Tea",
-    market: "Yizhong Street",
-    category: "Drinks",
-    priceNum: 60,
-    hours: "10:00–22:10 (Fri & Sat until 22:40)",
-    vegetarian: true,
-    openLate: false,
-    lat: 24.148015,
-    lng: 120.683949,
-    image: "/images/milk-tea.jpg",
-    mustOrder: "Double-Q milk tea (tapioca pearls and jelly), large",
-    description:
-      "A Yizhong Street drink shop that has been going for over ten years, known for its Double-Q milk tea with chewy tapioca pearls and jelly.",
-  },
-
-  // ---- Fengjia Night Market ----
-  {
-    // Price: NT$50 for the egg crepe (Fengjia food guide dated 2026-11-17).
-    name: "明倫蛋餅",
-    englishName: "Minglun Egg Crepe",
-    market: "Fengjia Night Market",
-    category: "Snacks",
-    priceNum: 50,
-    hours: "Mon–Fri 16:00–00:00, Sat 11:30–00:30, Sun 11:30–00:00",
-    vegetarian: true,
-    openLate: true,
-    lat: 24.176004,
-    lng: 120.645287,
-    image: "/images/egg-crepe.jpg",
-    mustOrder: "Egg crepe with the house sweet-and-spicy sauce",
-    description:
-      "The stall sells one thing, a pan-fried egg crepe made to order, finished with your choice of sauce.",
-  },
-  {
-    // The Fengjia flagship (逢甲總店), No. 13 Wenhua Rd.
-    // Price: NT$60 for 6 pieces (Fengjia food guide dated 2026-11-17).
-    name: "日船章魚小丸子",
-    englishName: "Ri Chuan Takoyaki",
-    market: "Fengjia Night Market",
-    category: "Snacks",
-    priceNum: 60,
-    hours: "15:45–00:00 (Fri to 00:30, Sat 15:15–00:30, Sun from 15:15)",
-    vegetarian: false,
-    openLate: true,
-    lat: 24.175887,
-    lng: 120.645345,
-    image: "/images/takoyaki.jpg",
-    mustOrder: "Takoyaki, 6 pieces",
-    description:
-      "The flagship of a Taichung takoyaki chain: crisp outside, soft inside, topped with sauce, mayo and bonito flakes.",
-  },
-  {
-    // The Fengjia stall opposite No. 81 Wenhua Rd (shown as "Feng Chia sweet
-    // potato ball" on Google Maps). There is a second 溫家 branch in Longjing
-    // District, which is NOT this one. Price: NT$50 for 10 balls (Fengjia food
-    // guide dated 2026-11-17); plum powder costs NT$10 extra.
-    name: "溫家地瓜球",
-    englishName: "Wen Family Sweet Potato Balls",
-    market: "Fengjia Night Market",
-    category: "Desserts",
-    priceNum: 50,
-    hours: "Mon–Thu 16:30–00:30, Fri 16:30–01:30, Sat 15:30–01:30, Sun 15:30–00:30",
-    vegetarian: true,
-    openLate: true,
-    lat: 24.178006,
-    lng: 120.646608,
-    image: "/images/sweet-potato-balls.jpg",
-    mustOrder: "Small portion of 10 sweet potato balls",
-    description:
-      "A long-running Fengjia stall that fries chewy sweet potato balls to order, often with a queue.",
-  },
-  {
-    // Price: NT$75 (Fengjia food guide dated 2026-11-17).
-    name: "官芝霖大腸包小腸",
-    englishName: "Guan Zhilin Sausage in Sticky Rice",
-    market: "Fengjia Night Market",
-    category: "Late-Night",
-    priceNum: 75,
-    hours: "12:00–00:00 (Sat until 01:00)",
-    vegetarian: false,
-    openLate: true,
-    lat: 24.179006,
-    lng: 120.645625,
-    image: "/images/sausage.jpg",
-    mustOrder: "Grilled sausage in a sticky-rice sausage, garlic flavour",
-    description:
-      "A grilled pork sausage tucked inside a sticky-rice sausage, with pickled radish omelette, pickled greens and cucumber.",
-  },
-  {
-    // Real shop: 小時厚牛排 逢甲店, 河南路二段241之5號. Steak plates run
-    // NT$190-350 (blog and news articles from 2024-2025), plus a shared salad-bar
-    // fee (about NT$130 per adult). Hours: Google Maps.
-    name: "小時厚牛排 逢甲店",
-    englishName: "Xiaoshi Thick Steak with Salad Bar",
-    market: "Fengjia Night Market",
-    category: "Snacks",
-    priceNum: 190,
-    hours: "11:00–23:00",
-    vegetarian: false,
-    openLate: false,
-    lat: 24.174517,
-    lng: 120.648607,
-    image: "/images/steak.jpg",
-    mustOrder: "Entry-level steak plate with the all-you-can-eat salad bar",
-    description:
-      "A budget sit-down steakhouse near Fengjia. Plates start at NT$190, and a shared fee of about NT$130 adds the self-serve bar with free noodle refills.",
-  },
-  {
-    // Real shop: 一心素食臭豆腐, 福星路461巷2號. It sells only stinky tofu,
-    // vegetarian noodle soup and kimchi. Price: NT$70 (Fengjia food guide dated
-    // 2026-11-17).
-    name: "一心素食臭豆腐",
-    englishName: "Yixin Vegetarian Stinky Tofu",
-    market: "Fengjia Night Market",
-    category: "Snacks",
-    priceNum: 70,
-    hours: "Tue–Thu & Sun 16:00–23:00, Fri & Sat 16:00–00:00, closed Mon",
-    vegetarian: true,
-    openLate: false,
-    lat: 24.177829,
-    lng: 120.64528,
-    image: "/images/stinky-tofu.jpg",
-    mustOrder: "Stinky tofu with a bowl of vegetarian vermicelli soup",
-    description:
-      "A long-running Fengjia queue favourite that serves only fried stinky tofu, vegetarian vermicelli and pickled cabbage.",
-  },
-];
-
-// Fills in the fields that are the same for every stall (or can be worked out
-// from other fields), so the list above only contains what is different.
-function addDefaultFields(stall) {
-  stall.priceDisplay = "NT$" + stall.priceNum;
-  stall.waitStatus = "No Wait";
-  stall.lastUpdated = new Date().toISOString();
+function openDatabase(fileName) {
+  return new Datastore({ filename: path.join(DATA_DIR, fileName), autoload: true });
 }
 
-// Only seeds when the database is empty, so restarting never duplicates stalls.
+const spotsDb = openDatabase("spots.db");
+const passportsDb = openDatabase("passports.db");
+const scrapbookDb = openDatabase("scrapbook.db");
+
+// Only fills an empty database, so ink reports survive a normal restart.
 async function seedIfEmpty() {
-  const stallCount = await stallsDb.countAsync({});
-  if (stallCount > 0) {
-    console.log("Stalls database already has " + stallCount + " stalls, skipping seed.");
+  const count = await spotsDb.countAsync({});
+  if (count > 0) {
     return;
   }
 
-  for (const stall of seedStalls) {
-    addDefaultFields(stall);
+  const seedFile = path.join(__dirname, "seed", "spots.json");
+  const spots = JSON.parse(fs.readFileSync(seedFile, "utf8"));
+  for (const spot of spots) {
+    // Every spot starts with no report. The site never invents one.
+    spot.inkStatus = "Unknown";
+    spot.inkUpdated = null;
+    await spotsDb.insertAsync(spot);
   }
-  await stallsDb.insertAsync(seedStalls);
-  console.log("Stalls database was empty, seeded " + seedStalls.length + " stalls.");
+  console.log("Seeded " + spots.length + " stamp spots");
 }
 
 // ---------------------------------------------------------------------------
 // Small helper functions
 // ---------------------------------------------------------------------------
 
-// Returns the trimmed username, or null if it is not valid (1-20 characters).
+// Returns the trimmed text, or null if it is not a string of an allowed length.
 // Checking typeof first also stops someone sending an object like { "$ne": "" }
-// that NeDB would treat as a query operator instead of a plain name.
-function cleanUsername(rawUsername) {
-  if (typeof rawUsername !== "string") {
+// that NeDB would treat as a query operator instead of a plain value.
+function cleanText(rawText, minLength, maxLength) {
+  if (typeof rawText !== "string") {
     return null;
   }
-  const username = rawUsername.trim();
-  if (username.length < 1 || username.length > MAX_USERNAME_LENGTH) {
+  const text = rawText.trim();
+  if (text.length < minLength || text.length > maxLength) {
     return null;
   }
-  return username;
+  return text;
 }
 
-// Points are NOT stored in the database. We work them out every time, so they
-// can never get out of sync with the stamps.
-function buildPassportResponse(username, stampedStallIds) {
+function cleanUsername(rawUsername) {
+  return cleanText(rawUsername, 1, MAX_USERNAME_LENGTH);
+}
+
+async function findSpot(spotId) {
+  if (typeof spotId !== "string") {
+    return null;
+  }
+  return spotsDb.findOneAsync({ _id: spotId });
+}
+
+// Points are not stored. We work them out every time, so they can never get out
+// of step with the collected stamps.
+function buildPassportResponse(username, collectedSpotIds) {
   return {
     username: username,
-    stampedStallIds: stampedStallIds,
-    points: stampedStallIds.length * POINTS_PER_STAMP,
+    collectedSpotIds: collectedSpotIds,
+    points: collectedSpotIds.length * POINTS_PER_STAMP,
   };
 }
 
-// A visitor who has never stamped anything has no passport in the database
-// yet, so "no passport" simply means "no stamps".
-async function getStampedStallIds(username) {
+// No passport in the database simply means nothing collected yet.
+async function getCollectedSpotIds(username) {
   const passport = await passportsDb.findOneAsync({ username: username });
   if (passport) {
-    return passport.stampedStallIds;
+    return passport.collectedSpotIds;
   }
   return [];
 }
 
-// Stamping a stall that is already stamped removes the stamp (and vice versa).
-// Returns a NEW array instead of changing the old one.
-function toggleStamp(stampedStallIds, stallId) {
-  if (stampedStallIds.includes(stallId)) {
-    return stampedStallIds.filter((id) => id !== stallId);
+// Collecting a stamp that is already collected removes it (and vice versa).
+function toggleStamp(collectedSpotIds, spotId) {
+  if (collectedSpotIds.includes(spotId)) {
+    return collectedSpotIds.filter((id) => id !== spotId);
   }
-  return stampedStallIds.concat(stallId);
+  return collectedSpotIds.concat(spotId);
+}
+
+// Every JPEG file starts with these three bytes. The file name and the type the
+// browser claims can both be faked, so we look inside the file.
+function isJpeg(buffer) {
+  return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+}
+
+// What the browser gets for one scrapbook item: the image address, not the
+// file name on our disk.
+function buildItemResponse(item) {
+  return {
+    _id: item._id,
+    kind: item.kind,
+    title: item.title,
+    note: item.note,
+    spotId: item.spotId,
+    createdAt: item.createdAt,
+    imageUrl: "/uploads/" + item.fileName,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -354,94 +157,173 @@ const app = express();
 // So routes can read req.body when the Vue app sends JSON.
 app.use(express.json());
 
-// Lets the browser load index.html, css, js and images straight from ./public,
-// so the frontend and the API are served by the same server (and same address).
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
+app.use("/uploads", express.static(UPLOAD_DIR));
 
-// ---------------------------------------------------------------------------
-// API routes
-// ---------------------------------------------------------------------------
-
-// GET /api/stalls: every stall as a JSON array.
-// Sorted by market, then name, so the directory is grouped by market and the
-// order is the same on every request (NeDB gives no order guarantee).
-app.get("/api/stalls", async (req, res) => {
-  const stalls = await stallsDb.findAsync({}).sort({ market: 1, name: 1 });
-  res.json(stalls);
+// Multer reads file uploads. We keep the file in memory so that we can check it
+// before anything is written to disk.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 10 },
 });
 
-// POST /api/stalls/:id/queue  body: { waitStatus }
-// Visitors report how long the line is. We validate the status first (400),
-// then check the stall exists (404), then save and return the updated stall.
-app.post("/api/stalls/:id/queue", async (req, res) => {
-  // Express 5 leaves req.body undefined when the request sent no JSON at all,
-  // so fall back to an empty object. Then a missing waitStatus becomes a clean
-  // 400 error instead of a crash.
-  const body = req.body || {};
-  const waitStatus = body.waitStatus;
+// ---------------------------------------------------------------------------
+// Spots and ink reports
+// ---------------------------------------------------------------------------
 
-  if (!VALID_WAIT_STATUSES.includes(waitStatus)) {
+// Sorted so the order is the same every time (NeDB gives no order guarantee).
+app.get("/api/spots", async (req, res) => {
+  const spots = await spotsDb.findAsync({}).sort({ country: 1, englishName: 1 });
+  res.json(spots);
+});
+
+app.post("/api/spots/:id/ink", async (req, res) => {
+  // Express 5 leaves req.body undefined when no JSON was sent.
+  const body = req.body || {};
+  if (!VALID_INK_STATUSES.includes(body.inkStatus)) {
     return res.status(400).json({
-      error: "waitStatus must be one of: " + VALID_WAIT_STATUSES.join(", "),
+      error: "inkStatus must be one of: " + VALID_INK_STATUSES.join(", "),
     });
   }
 
-  const stall = await stallsDb.findOneAsync({ _id: req.params.id });
-  if (!stall) {
-    return res.status(404).json({ error: "Stall not found" });
+  const spot = await findSpot(req.params.id);
+  if (!spot) {
+    return res.status(404).json({ error: "Spot not found" });
   }
 
-  // returnUpdatedDocs makes NeDB hand back the new version of the document.
-  const result = await stallsDb.updateAsync(
-    { _id: stall._id },
-    { $set: { waitStatus: waitStatus, lastUpdated: new Date().toISOString() } },
+  const result = await spotsDb.updateAsync(
+    { _id: spot._id },
+    { $set: { inkStatus: body.inkStatus, inkUpdated: new Date().toISOString() } },
     { returnUpdatedDocs: true }
   );
   res.json(result.affectedDocuments);
 });
 
-// GET /api/passport/:username
-// A brand-new visitor gets an empty passport. It is not saved until their
-// first stamp, so just looking someone up never creates a database record.
+// ---------------------------------------------------------------------------
+// Passport
+// ---------------------------------------------------------------------------
+
+// Looking someone up does not create a record; the first stamp does.
 app.get("/api/passport/:username", async (req, res) => {
   const username = cleanUsername(req.params.username);
   if (!username) {
     return res.status(400).json({ error: USERNAME_ERROR });
   }
 
-  const stampedStallIds = await getStampedStallIds(username);
-  res.json(buildPassportResponse(username, stampedStallIds));
+  const collectedSpotIds = await getCollectedSpotIds(username);
+  res.json(buildPassportResponse(username, collectedSpotIds));
 });
 
-// POST /api/passport/stamp  body: { username, stallId }
-// TOGGLES the stall: stamping a stall twice removes the stamp again.
-app.post("/api/passport/stamp", async (req, res) => {
+app.post("/api/passport/collect", async (req, res) => {
+  const body = req.body || {};
+  const username = cleanUsername(body.username);
+  if (!username) {
+    return res.status(400).json({ error: USERNAME_ERROR });
+  }
+
+  const spot = await findSpot(body.spotId);
+  if (!spot) {
+    return res.status(404).json({ error: "Spot not found" });
+  }
+
+  const oldIds = await getCollectedSpotIds(username);
+  const newIds = toggleStamp(oldIds, spot._id);
+
+  // upsert: true creates the passport on the first stamp.
+  await passportsDb.updateAsync(
+    { username: username },
+    { $set: { collectedSpotIds: newIds } },
+    { upsert: true }
+  );
+  res.json(buildPassportResponse(username, newIds));
+});
+
+// ---------------------------------------------------------------------------
+// Scrapbook
+// ---------------------------------------------------------------------------
+
+app.get("/api/scrapbook/:username", async (req, res) => {
+  const username = cleanUsername(req.params.username);
+  if (!username) {
+    return res.status(400).json({ error: USERNAME_ERROR });
+  }
+
+  const items = await scrapbookDb.findAsync({ username: username }).sort({ createdAt: 1 });
+  res.json(items.map(buildItemResponse));
+});
+
+// The form sends the text fields plus one file called "image".
+app.post("/api/scrapbook", upload.single("image"), async (req, res) => {
   const body = req.body || {};
 
   const username = cleanUsername(body.username);
   if (!username) {
     return res.status(400).json({ error: USERNAME_ERROR });
   }
-
-  // stallId must be a string for the same reason as the username check above.
-  if (typeof body.stallId !== "string") {
-    return res.status(400).json({ error: "stallId must be a string" });
+  if (!VALID_ITEM_KINDS.includes(body.kind)) {
+    return res.status(400).json({ error: "kind must be one of: " + VALID_ITEM_KINDS.join(", ") });
   }
-  const stall = await stallsDb.findOneAsync({ _id: body.stallId });
-  if (!stall) {
-    return res.status(404).json({ error: "Stall not found" });
+  const title = cleanText(body.title, 1, MAX_TITLE_LENGTH);
+  if (!title) {
+    return res.status(400).json({ error: "title must be 1-" + MAX_TITLE_LENGTH + " characters" });
+  }
+  const note = cleanText(body.note || "", 0, MAX_NOTE_LENGTH);
+  if (note === null) {
+    return res.status(400).json({ error: "note must be at most " + MAX_NOTE_LENGTH + " characters" });
   }
 
-  const oldIds = await getStampedStallIds(username);
-  const newIds = toggleStamp(oldIds, stall._id);
+  // spotId is optional: a ticket or holiday photo need not belong to a spot.
+  let spotId = null;
+  if (body.spotId) {
+    const spot = await findSpot(body.spotId);
+    if (!spot) {
+      return res.status(404).json({ error: "Spot not found" });
+    }
+    spotId = spot._id;
+  }
 
-  // upsert: true creates the passport on the first stamp, otherwise updates it.
-  await passportsDb.updateAsync(
-    { username: username },
-    { $set: { stampedStallIds: newIds } },
-    { upsert: true }
-  );
-  res.json(buildPassportResponse(username, newIds));
+  if (!req.file || !isJpeg(req.file.buffer)) {
+    return res.status(400).json({ error: "image must be a JPEG file" });
+  }
+
+  const itemCount = await scrapbookDb.countAsync({ username: username });
+  if (itemCount >= MAX_ITEMS_PER_USER) {
+    return res.status(400).json({ error: "Scrapbook is full (" + MAX_ITEMS_PER_USER + " items)" });
+  }
+
+  // We choose the file name ourselves. Using the visitor's name for the file
+  // could overwrite other files.
+  const fileName = crypto.randomUUID() + ".jpg";
+  await fs.promises.writeFile(path.join(UPLOAD_DIR, fileName), req.file.buffer);
+
+  const item = await scrapbookDb.insertAsync({
+    username: username,
+    kind: body.kind,
+    title: title,
+    note: note,
+    spotId: spotId,
+    fileName: fileName,
+    createdAt: new Date().toISOString(),
+  });
+  res.status(201).json(buildItemResponse(item));
+});
+
+// The nickname must match the item's owner: /api/scrapbook/abc?username=Rory
+app.delete("/api/scrapbook/:id", async (req, res) => {
+  const username = cleanUsername(req.query.username);
+  if (!username) {
+    return res.status(400).json({ error: USERNAME_ERROR });
+  }
+
+  const item = await scrapbookDb.findOneAsync({ _id: req.params.id, username: username });
+  if (!item) {
+    return res.status(404).json({ error: "Item not found" });
+  }
+
+  await scrapbookDb.removeAsync({ _id: item._id }, {});
+  // force: true means "no error if the file is already gone".
+  await fs.promises.rm(path.join(UPLOAD_DIR, item.fileName), { force: true });
+  res.json({ deleted: item._id });
 });
 
 // ---------------------------------------------------------------------------
@@ -453,6 +335,10 @@ app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Request body must be valid JSON" });
   }
+  // Multer throws this for a file that is too big or too many fields.
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: "Upload refused: " + err.message });
+  }
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server" });
 });
@@ -461,19 +347,14 @@ app.use((err, req, res, next) => {
 // Start
 // ---------------------------------------------------------------------------
 
-// Seed first, then listen, so the very first request already sees the stalls.
-// If seeding fails, Node prints the error and stops, which is what we want:
-// a server with no stalls would be useless.
+// Seed first, then listen, so the first request already sees the spots.
 async function startServer() {
   await seedIfEmpty();
-  // Express 5 gives this callback an error when the server could not start.
-  // The most common reason is that the port is taken because an older copy of
-  // this server is still running. Without this check we would print "Server
-  // running" even though the old copy (maybe with old code) is the one answering.
+  // Express 5 passes an error here when the port is taken, usually by an older
+  // copy of this server. Without this check we would claim to be running.
   app.listen(PORT, (error) => {
     if (error) {
       console.error("Could not start the server on port " + PORT + ": " + error.message);
-      console.error("An older copy of the server is probably still running. Stop it first (Ctrl+C in its terminal), then start again.");
       process.exit(1);
     }
     console.log("Server running on http://localhost:" + PORT);

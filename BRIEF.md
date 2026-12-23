@@ -1,14 +1,15 @@
-# Project Brief: 集章台中 Taichung Stamp Trail
+# Project Brief: 集章之旅 Stamp Trail
 
-University web design final project. Read this file and `PLAN.md` before writing
-any code. Figma wireframes: https://www.figma.com/design/qQXGWKNL2fCMSqUQpEIbGx
+University web design final project. **The idea has been reviewed and accepted.**
+Read this file and `PLAN.md` before writing any code.
 
 ## 1. The idea
 
-A map of the free commemorative ink stamps (紀念章) in Taichung. Collectors can
-travel to a spot and find the ink pad dry or the stamp gone, so visitors report
-its condition and others check before going. Each visitor keeps a stamp passport.
-People stamp their own notebook at the real place; the site only records it.
+A stamp collection and photo scrapbook for the free commemorative ink stamps of
+Taiwan and other countries. Visitors find stamp spots on a map, check whether the
+ink pad is working, collect stamps in a passport, and keep scans, tickets and
+photos in a leather scrapbook. People stamp their own notebook at the real place;
+the site only records it, on trust.
 
 Audience: local collectors and foreign visitors.
 
@@ -36,58 +37,82 @@ Audience: local collectors and foreign visitors.
 - Validate all API input; clear JSON errors (400 bad input, 404 unknown spot).
 - Do not use React, Vite, TypeScript or Tailwind.
 
-## 4. Data
+## 4. Scope
 
-Two NeDB files in `data/` (git-ignored, created and seeded at startup).
+- Real, checked spots: about 20 in Taiwan and 5 each in Japan, Korea and the USA.
+  The map shows the whole world so more countries can be added.
+- Every spot has a source link. New spots start with ink status `Unknown`: the
+  site never invents a report.
+- My scans are the official stamp pictures. Unscanned spots use a simple design
+  we draw. Stamp designs belong to their owners, so each is credited, and
+  charging money would need their permission.
+- Scrapbook photos are uploaded to the server. Render is only a showcase.
 
-**spots.db**: `_id`, `name` (Chinese), `englishName`, `type` (`Station` |
-`Metro` | `Heritage` | `Park`), `address`, `stampLocation` (where inside the
-building), `hours`, `lat`, `lng`, `image`, `description`, `inkStatus` (`Unknown` |
-`Good` | `Faded` | `Dry` | `Missing`), `inkUpdated` (ISO time or `null`).
+## How each feature works
 
-New spots start as `Unknown`: the site never invents a report.
+### 1. Opening animation (`globe.js`, Three.js + GSAP)
+- Earth turns slowly in space with stars, then the camera flies down to Taiwan. It fades into the real map at the same place, and the stamp pins drop in.
+- About 5 seconds, with a Skip button. Plays once per visit, so reloading is not annoying.
+- The Earth picture is NASA's Blue Marble (free to use, credited), shrunk so it loads fast.
+- With reduced motion on, or no 3D support, the page opens straight on the map.
 
-**passports.db**: `username`, `collectedSpotIds`. Points (25 per stamp) are
-calculated when the passport is returned, not stored.
+### 2. Map and countries (`map.js`, Leaflet)
+- Visitors in Japan, Korea or the USA land on their own country instead, as you first asked. The browser's time zone (e.g. `Asia/Tokyo`) tells us, with no permission pop-up. Everyone else lands on **Taiwan**.
+- Buttons for World, Taiwan, Japan, Korea and USA. In the world view the four countries are outlined and show their number of spots (outlines from Natural Earth, public domain).
+- "Near me" asks for exact location and shows the closest spots. The location stays in the browser.
+- Pins are coloured by ink status, as in the current brief.
 
-**Only real, checked spots are seeded.** Every spot needs a source for its stamp,
-address, hours and map position, listed in `REFERENCES.md`. The names in the
-wireframes are unchecked samples.
+### 3. Scrapbook (`app.js`, Vue)
+- **Leather cover, closed at first.** Click it and the cover swings open in 3D (CSS 3D moved by GSAP, about 1.5 seconds), showing the pages. A Close button shuts it again. With reduced motion on, it opens at once.
+- **It ages with your collection.** Blender renders two pictures of the same cover: semi-new, and well-worn (scratches, faded edges, darker creases). The worn picture lies on top and gets more visible with each stamp: `stamps collected / total spots`. The page edges yellow the same way. Removing a stamp reverses it.
+- Inside are pages you swipe sideways. This is the **required CSS carousel** and replaces "Featured stamps".
+- Tabs: Stamps, Tickets, Photos. Collected stamps appear automatically.
+- Clicking an item opens the large image with its title, date and note. A collected stamp can also hold the visitor's own photo of it.
+- The browser shrinks each photo to a JPEG (max 1600 px) before upload. That is faster and also removes hidden GPS data.
+- A short note by the upload button: "Anyone with your nickname can see this. Cover names on tickets."
 
-Images: our own photos, our own drawings, or free-licence pictures with credit.
-Real stamp designs belong to their owners, so do not copy them.
+### 4. Your scans
+- You scan at 300 dpi or more, one file per stamp. I crop, clean the background and save it as `public/images/stamps/<spot-id>.png`.
+- The same picture is used on the card, in the scrapbook and by the 3D stamp.
+- Stamp designs belong to the railways and parks, so each is credited. If you later charge money for the site, get their permission first.
 
-## 5. API
+### 5. 3D stamp reward (`stamp3d.js`, Three.js, which is also a bonus feature)
+- On Collect: a full-screen scene where the stamp drops, presses, lifts, and your scan is left printed on the paper. Then "New stamp!", points, and any new rank.
+- About 3 seconds, with a Skip button. Only plays for a new stamp, not when removing one.
+- The stamp and ink pad are made in Blender and exported as one small `.glb` file. **GSAP** moves them, so the movement stays in code you can explain.
+- With reduced motion on, or no 3D support, it shows the finished stamp without animation.
 
-| Method and path | Body | Does | Errors |
-| --- | --- | --- | --- |
-| `GET /api/spots` | none | All spots | none |
-| `POST /api/spots/:id/ink` | `{ inkStatus }` | Saves an ink report and its time | 400 bad status, 404 unknown spot |
-| `GET /api/passport/:username` | none | `{ username, collectedSpotIds, points }` | 400 bad username |
-| `POST /api/passport/collect` | `{ username, spotId }` | Toggles the spot as collected | 400 bad username, 404 unknown spot |
+## Server and data
 
-A visitor cannot report `Unknown`. Usernames are trimmed, 1 to 20 characters.
+NeDB: `spots.db`, `passports.db`, and new `scrapbook.db`. Seed spots move to `seed/spots.json`. Each spot gets a readable fixed `_id` (e.g. `tw-taichung-station`), which also names its image. Spot fields are those in `seed/spots.json` plus `description`, `inkStatus` and `inkUpdated`.
 
-## 6. Page sections
+| Method and path | Does |
+| --- | --- |
+| `GET /api/spots` | All spots |
+| `POST /api/spots/:id/ink` | Ink report |
+| `GET /api/passport/:username` | Collected spots and points |
+| `POST /api/passport/collect` | Collect or remove a stamp |
+| `GET /api/scrapbook/:username` | That person's items |
+| `POST /api/scrapbook` | Upload one image with `username`, `kind`, `title`, `note`, optional `spotId` |
+| `DELETE /api/scrapbook/:id` | Remove an item and its file (`?username=` must match the owner) |
 
-1. **Hero:** headline, stamp shapes with parallax, buttons to map and passport.
-2. **Map:** Leaflet, pins coloured by ink status, popups, jump buttons.
-3. **Featured stamps:** sideways CSS scroll-snap carousel with arrow buttons.
-4. **Stamp spots:** cards with search (Chinese and English), type filter,
-   "ink good only", "not yet collected", report ink, locate, Google Maps link.
-5. **Passport:** nickname, progress bar, points, rank, stamp grid.
+Upload rules: JPEG only, max 2 MB, max 30 items per nickname, and the server picks the file name. Files go in `data/uploads/` (git-ignored). One new package: `multer`, the usual Express upload tool.
 
-Ranks by thirds of the number of spots: 集章新手 Stamp Beginner, 集章達人 Stamp
-Collector, 集章大師 Stamp Master.
+Collecting works on trust: nobody has to be at the place, so your teacher can try it in class.
 
-**Look:** paper cream `#F4EFE4`, card `#FFFDF8`, ink navy `#23395B`, stamp red
-`#C8402F`, green `#2F6B4F`, amber `#8A5A00`. Ink status is always shown in words,
-not only colour. Phone 1 column, tablet 2, desktop 3. Respect reduced motion.
+## Page sections and look
 
-**Language:** English interface with Chinese names and headings. A full
-Chinese/English toggle is optional and comes last.
+Opening animation, map, stamp spot cards (search, country and type filters, ink
+report, locate, Google Maps link), leather scrapbook, passport (nickname,
+progress, points at 25 per stamp, rank by thirds).
 
-## 7. Known limits
+Paper cream `#F4EFE4`, card `#FFFDF8`, ink navy `#23395B`, stamp red `#C8402F`,
+green `#2F6B4F`, amber `#8A5A00`, leather brown `#6B4226`. Ink status is always
+shown in words. Phone 1 column, tablet 2, desktop 3. Respect reduced motion.
+English interface with local names; a Chinese/English toggle is optional.
 
-- No login: anyone can use any nickname or send a report.
-- Render's free tier wipes `data/` on restart, so reports and passports reset.
+## Known limits
+
+- No login: anyone who knows a nickname can see and change that scrapbook.
+- Render's free tier wipes `data/` on restart or after idle time, so reports,
+  passports and uploads reset. A demo scrapbook is re-seeded.
