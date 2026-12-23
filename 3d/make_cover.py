@@ -36,10 +36,17 @@ def leather(name, worn):
     def mix(fac, a, colour):
         n=nt.nodes.new("ShaderNodeMix"); n.data_type="RGBA"
         L(fac, n.inputs[0]); L(a, n.inputs[6]); n.inputs[7].default_value=colour; return n.outputs[2]
-    col = ramp(noise(1.3,8,0.65), [(0.3,(0.12,0.042,0.016,1)),(0.7,(0.23,0.09,0.034,1))])
-    vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature="DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value=28
-    L(co.outputs["Object"], vo.inputs["Vector"])
-    grain = ramp(vo.outputs["Distance"], [(0.0,(0,0,0,1)),(0.12,(1,1,1,1))])
+    # Photographed leather from Poly Haven (public domain).
+    uv=nt.nodes.new("ShaderNodeMapping"); uv.inputs["Scale"].default_value=(0.42,0.42,1)
+    L(co.outputs["Object"], uv.inputs["Vector"])
+    def picture(file, data=False):
+        t=nt.nodes.new("ShaderNodeTexImage"); t.image=bpy.data.images.load(root+"3d/textures/"+file, check_existing=True)
+        if data: t.image.colorspace_settings.name="Non-Color"
+        L(uv.outputs["Vector"], t.inputs["Vector"]); return t.outputs["Color"]
+    # Darken and warm the photo so the gold lettering stands out.
+    tint=nt.nodes.new("ShaderNodeMix"); tint.data_type="RGBA"; tint.blend_type="MULTIPLY"
+    tint.inputs[0].default_value=1.0; L(picture("brown_leather_Diffuse.jpg"), tint.inputs[6])
+    tint.inputs[7].default_value=(0.75,0.55,0.46,1); col=tint.outputs[2]
     black=(0,0,0,1)
     if worn:
         sep=nt.nodes.new("ShaderNodeSeparateXYZ"); L(co.outputs["Object"], sep.inputs[0])
@@ -57,11 +64,11 @@ def leather(name, worn):
         col = mix(ramp(noise(1.7,4,0.55,(1.4,1,1),0.3),[(0.6,black),(0.72,(0.7,0.7,0.7,1))]), col, (0.045,0.018,0.008,1))
         col = mix(math_("MULTIPLY", edge, 0.45), col, (0.05,0.02,0.01,1))
     L(col, b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.62 if worn else 0.42
-    bump=nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=0.35; bump.inputs["Distance"].default_value=0.03
-    L(grain, bump.inputs["Height"])
-    bump2=nt.nodes.new("ShaderNodeBump"); bump2.inputs["Strength"].default_value=0.5 if worn else 0.2; bump2.inputs["Distance"].default_value=0.08
-    L(noise(3,6,0.6), bump2.inputs["Height"]); L(bump.outputs["Normal"], bump2.inputs["Normal"])
+    L(picture("brown_leather_Rough.jpg", True), b.inputs["Roughness"])
+    normal=nt.nodes.new("ShaderNodeNormalMap"); normal.inputs["Strength"].default_value=1.3
+    L(picture("brown_leather_nor_gl.jpg", True), normal.inputs["Color"])
+    bump2=nt.nodes.new("ShaderNodeBump"); bump2.inputs["Strength"].default_value=0.6 if worn else 0.25; bump2.inputs["Distance"].default_value=0.08
+    L(noise(3,6,0.6), bump2.inputs["Height"]); L(normal.outputs["Normal"], bump2.inputs["Normal"])
     L(bump2.outputs["Normal"], b.inputs["Normal"])
     m.use_fake_user=True
     return m
@@ -116,8 +123,8 @@ sun("fill",math.radians(30),math.radians(45),0.9,(0.8,0.86,1),1.0)
 wd=bpy.data.worlds.new("w"); sc.world=wd; wd.use_nodes=True
 bg=next(n for n in wd.node_tree.nodes if n.type=="BACKGROUND"); bg.inputs[0].default_value=(0.35,0.33,0.3,1); bg.inputs[1].default_value=0.6
 sc.render.engine="CYCLES"
-sc.cycles.samples=48; sc.cycles.use_denoising=True
-sc.render.resolution_x=720; sc.render.resolution_y=960
+sc.cycles.samples=96; sc.cycles.use_denoising=True
+sc.render.resolution_x=1200; sc.render.resolution_y=1600
 sc.view_settings.view_transform="Standard"
 sc.render.image_settings.file_format="JPEG"; sc.render.image_settings.quality=84
 os.makedirs(root+"3d",exist_ok=True)

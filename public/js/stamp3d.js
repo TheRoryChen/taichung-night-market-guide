@@ -24,17 +24,43 @@ async function buildStage() {
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // gentler highlights, like a camera
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
 
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x39486b, 2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(-3, 6, 4);
+  // A virtual studio room, so the brass and varnish have something to reflect.
+  const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.4);
+  sun.position.set(-4, 7, 4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 6; // soft edges
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
   scene.add(sun);
 
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshStandardMaterial({ color: 0xfbf5e6, roughness: 1 }));
+  const loader = new THREE.TextureLoader();
+  const wood = await loader.loadAsync("images/textures/desk.jpg");
+  wood.colorSpace = THREE.SRGBColorSpace;
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
+
+  // The desk everything stands on.
+  const deskWood = wood.clone();
+  deskWood.repeat.set(2, 2);
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: deskWood, roughness: 0.6 }));
+  desk.rotation.x = -Math.PI / 2;
+  desk.position.y = -0.03;
+  desk.receiveShadow = true;
+  scene.add(desk);
+
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshStandardMaterial({ map: paperTexture(), roughness: 1 }));
   paper.rotation.x = -Math.PI / 2; // lay it flat
   paper.position.x = 1.1;
+  paper.receiveShadow = true;
   scene.add(paper);
 
   // The printed stamp: a see-through picture just above the paper.
@@ -47,8 +73,51 @@ async function buildStage() {
   const stamp = model.scene.getObjectByName("stamp");
   const inkpad = model.scene.getObjectByName("inkpad");
   inkpad.position.set(-1.9, 0, 0);
+  for (const object of [stamp, inkpad]) {
+    object.traverse((part) => {
+      if (!part.isMesh) return;
+      part.castShadow = true;
+      part.receiveShadow = true;
+      // Wrap the photographed wood grain round the wooden parts.
+      if (part.material.name === "wood") {
+        part.geometry.setAttribute("uv", woodUv(part.geometry));
+        part.material.map = wood;
+        part.material.color.set(0xffd9b0);
+        part.material.roughness = 0.28;
+      }
+    });
+  }
   scene.add(stamp, inkpad);
   return { renderer, scene, camera, stamp, print };
+}
+
+// The model has no texture coordinates, so we make them: how far round the
+// upright axis a point is, and how high up it is.
+function woodUv(geometry) {
+  const position = geometry.attributes.position;
+  const uv = new THREE.Float32BufferAttribute(new Float32Array(position.count * 2), 2);
+  for (let i = 0; i < position.count; i++) {
+    const around = Math.atan2(position.getZ(i), position.getX(i)) / Math.PI;
+    uv.setXY(i, around, position.getY(i) * 0.35);
+  }
+  return uv;
+}
+
+// Cream paper with tiny fibres, painted on a canvas.
+function paperTexture() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#FBF6E9";
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < 9000; i++) {
+    context.fillStyle = "rgba(120, 95, 55, " + Math.random() * 0.12 + ")";
+    context.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 3, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function draw() {
@@ -73,21 +142,21 @@ function resize() {
 function animate() {
   const { stamp, print } = stage;
   const paperX = print.position.x;
-  stamp.position.set(-1.9, 2.6, 0);
+  stamp.position.set(-1.9, 1.5, 0);
   stamp.rotation.set(0, 0, 0);
   print.material.opacity = 0;
 
   timeline = gsap.timeline({ onUpdate: draw, onComplete: finish });
   timeline
     .to(stamp.position, { y: 0.3, duration: 0.35, ease: "power2.in" })
-    .to(stamp.position, { y: 2.2, duration: 0.35, ease: "power2.out" })
+    .to(stamp.position, { y: 1.3, duration: 0.35, ease: "power2.out" })
     .to(stamp.position, { x: paperX, duration: 0.5, ease: "power1.inOut" })
     .to(stamp.rotation, { y: Math.PI * 2, duration: 0.5, ease: "power1.inOut" }, "<")
     .to(stamp.position, { y: 0.02, duration: 0.22, ease: "power4.in" })
     .set(print.material, { opacity: 1 })
     .to(stamp.scale, { y: 0.85, x: 1.06, z: 1.06, duration: 0.1, yoyo: true, repeat: 1 })
-    .to(stamp.position, { y: 2.6, duration: 0.45, ease: "power2.out" }, "+=0.15")
-    .to(stamp.position, { x: paperX + 8, y: 6, duration: 0.45, ease: "power2.in" });
+    .to(stamp.position, { y: 1.6, duration: 0.45, ease: "power2.out" }, "+=0.15")
+    .to(stamp.position, { x: paperX + 9, y: 3, duration: 0.45, ease: "power2.in" });
 }
 
 function finish() {

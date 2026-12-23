@@ -45,7 +45,12 @@ function revealOnScroll(selector) {
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   addParallax();
   revealOnScroll(".reveal");
-  revealOnScroll(".rank-step");
+  // Depth on the big photo: it moves more slowly than the page.
+  gsap.fromTo(".stage-photos", { yPercent: -7 }, {
+    yPercent: 7,
+    ease: "none",
+    scrollTrigger: { trigger: ".stage", start: "top bottom", end: "bottom top", scrub: true },
+  });
   // The page changes height when spots load or filters change, which moves
   // everything below, so ScrollTrigger has to measure again.
   new ResizeObserver(() => ScrollTrigger.refresh()).observe(document.getElementById("app"));

@@ -64,3 +64,14 @@ Code rules stay the same: simple code, Vue Options API, no build step, pinned ve
 - [x] 6 3D stamp reward
 - [x] 7 finish, tests, CHECKOFF.md
 - [x] 8 polish
+
+## Progress (visual overhaul)
+
+Direction: full-screen photo stage per spot with a station name sign for previous/next, sideways photo strip, washi white + indigo + vermilion, large CJK lettering, real textures, stamps inked onto paper.
+
+- [x] A spot photos (Wikimedia Commons, credited)
+- [x] B textures and sharper Earth
+- [x] C new page design and spot stage
+- [x] D realistic stamps, scrapbook, passport
+- [x] E realistic cover and 3D stamp
+- [ ] F tests, documents, polish

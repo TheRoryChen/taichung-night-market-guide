@@ -36,6 +36,9 @@ const app = Vue.createApp({
   data() {
     return {
       spots: [],
+      photos: {}, // spot id -> photo and its credit, from data/photos.json
+      // The place shown on the big stage. It starts on a well-known one.
+      selectedId: { Taiwan: "tw-tainan-station", Japan: "jp-tokyo-station", Korea: "kr-gyeongbokgung", USA: "us-golden-gate" }[window.SpotMap.homeCountry],
       isLoading: true,
       loadError: false,
 
@@ -61,6 +64,28 @@ const app = Vue.createApp({
   },
 
   computed: {
+    // The chosen place, or the first one that passes the filters.
+    selected() {
+      const chosen = this.filteredSpots.find((spot) => spot._id === this.selectedId);
+      return chosen || this.filteredSpots[0] || null;
+    },
+    position() {
+      return this.filteredSpots.indexOf(this.selected) + 1;
+    },
+    ranks() {
+      const total = this.spots.length;
+      return [
+        { seal: "新", name: "Stamp Beginner", needed: 0 },
+        { seal: "達", name: "Stamp Collector", needed: Math.ceil(total / 3) },
+        { seal: "師", name: "Stamp Master", needed: Math.ceil((total * 2) / 3) },
+      ];
+    },
+    passportPages() {
+      return this.countries.slice(1).map((country) => {
+        const spots = this.spots.filter((spot) => spot.country === country);
+        return { country: country, spots: spots, have: spots.filter((spot) => this.isCollected(spot)).length };
+      });
+    },
     filteredSpots() {
       const words = this.search.trim().toLowerCase();
       return this.spots.filter((spot) => {
@@ -83,10 +108,16 @@ const app = Vue.createApp({
     },
     // Ranks are thirds of the total, so they still work if spots are added.
     rankName() {
-      const share = this.collectedIds.length / (this.spots.length || 1);
-      if (share >= 2 / 3) return "集章大師 Stamp Master";
-      if (share >= 1 / 3) return "集章達人 Stamp Collector";
-      return "集章新手 Stamp Beginner";
+      const earned = this.ranks.filter((rank) => this.collectedIds.length >= rank.needed);
+      return earned[earned.length - 1].name;
+    },
+  },
+
+  watch: {
+    // Keep the photo strip showing the chosen place.
+    selected(spot, before) {
+      if (!spot || (before && before._id === spot._id)) return;
+      this.$nextTick(() => this.centreInStrip(spot));
     },
   },
 
@@ -110,7 +141,8 @@ const app = Vue.createApp({
       this.isLoading = false;
     },
 
-    async saveNickname() {
+    // quiet: used when the page restores your nickname by itself.
+    async saveNickname(quiet) {
       const name = this.nicknameDraft.trim();
       if (!name) {
         this.showNotice("Please type a nickname first.", true);
@@ -121,7 +153,7 @@ const app = Vue.createApp({
         this.username = passport.username;
         this.collectedIds = passport.collectedSpotIds;
         localStorage.setItem(NICKNAME_KEY, passport.username);
-        this.showNotice("Passport opened for " + passport.username + ".", false);
+        if (quiet !== true) this.showNotice("Passport opened for " + passport.username + ".", false);
       } catch (error) {
         this.showNotice(error.message, true);
       }
@@ -138,6 +170,7 @@ const app = Vue.createApp({
         return;
       }
       this.busySpotId = spot._id;
+      this.selectedId = spot._id;
       try {
         const passport = await postJson("/api/passport/collect", { username: this.username, spotId: spot._id });
         // Change only this stamp: answers to two quick clicks can arrive in
@@ -182,6 +215,57 @@ const app = Vue.createApp({
       return Math.floor(minutes / 1440) + " days ago";
     },
 
+    async loadPhotos() {
+      try {
+        this.photos = await callApi("data/photos.json");
+      } catch (error) {
+        console.error(error); // the page works without photos
+      }
+    },
+
+    photoOf(spot) {
+      return this.photos[spot._id];
+    },
+
+    // Tells the browser which language a local name is in, so it picks the
+    // right shapes for the characters.
+    langOf(spot) {
+      return { Taiwan: "zh-Hant", Japan: "ja", Korea: "ko", USA: "en" }[spot.country];
+    },
+
+    select(spot) {
+      this.selectedId = spot._id;
+    },
+
+    // The place before (-1) or after (1) the chosen one, going round the ends.
+    neighbour(direction) {
+      const list = this.filteredSpots;
+      return list[(this.position - 1 + direction + list.length) % list.length];
+    },
+
+    step(direction) {
+      this.select(this.neighbour(direction));
+    },
+
+    // Moves only the strip sideways, never the whole page.
+    centreInStrip(spot) {
+      const strip = this.$refs.strip;
+      const frame = strip.querySelector('[data-id="' + spot._id + '"]');
+      if (!frame) return;
+      strip.scrollTo({ left: frame.offsetLeft - (strip.clientWidth - frame.clientWidth) / 2 });
+    },
+
+    // From the passport: put that place on the stage and go there.
+    show(spot) {
+      this.search = "";
+      this.type = "All";
+      this.inkGoodOnly = false;
+      this.notCollectedOnly = false;
+      this.country = spot.country;
+      this.select(spot);
+      document.getElementById("spots").scrollIntoView();
+    },
+
     stampImage(spot) {
       return window.StampArt.url(spot);
     },
@@ -198,6 +282,7 @@ const app = Vue.createApp({
 
   mounted() {
     this.loadSpots();
+    this.loadPhotos();
     // Re-load so that other visitors' ink reports appear without a reload.
     setInterval(() => {
       this.now = Date.now();
@@ -206,7 +291,7 @@ const app = Vue.createApp({
 
     this.nicknameDraft = localStorage.getItem(NICKNAME_KEY) || "";
     if (this.nicknameDraft) {
-      this.saveNickname();
+      this.saveNickname(true);
     }
   },
 });

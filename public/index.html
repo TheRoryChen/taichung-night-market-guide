@@ -9,6 +9,8 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💮</text></svg>">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Noto+Serif+JP:wght@600;900&family=Noto+Serif+KR:wght@600;900&family=Noto+Serif+TC:wght@600;900&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <!-- Lets our scripts write: import ... from "three". No build step is needed. -->
   <script type="importmap">
@@ -21,11 +23,10 @@
 <body>
   <!-- Header and map together fill exactly one screen. -->
   <div class="first-screen">
-  <header class="topbar d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
-    <h1 class="h5 m-0">集章之旅 Stamp Trail</h1>
-    <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Page sections">
-      <a href="#map-section">Map</a>
-      <a href="#spots">Spots</a>
+  <header class="topbar">
+    <a class="brand" href="#map-section"><span class="seal" aria-hidden="true">章</span><span>Stamp Trail <span lang="zh-Hant">集章之旅</span></span></a>
+    <nav aria-label="Page sections">
+      <a href="#spots">Places</a>
       <a href="#scrapbook">Scrapbook</a>
       <a href="#passport">Passport</a>
       <button id="replay-intro" class="btn btn-sm btn-outline-light" type="button">Replay intro</button>
@@ -33,31 +34,38 @@
   </header>
 
   <section id="map-section">
-    <div class="d-flex flex-wrap gap-2 px-3 py-2" role="group" aria-label="Jump to a country">
-      <button class="btn btn-jump" type="button" data-country="World">World</button>
-      <button class="btn btn-jump" type="button" data-country="Taiwan">Taiwan</button>
-      <button class="btn btn-jump" type="button" data-country="Japan">Japan</button>
-      <button class="btn btn-jump" type="button" data-country="Korea">Korea</button>
-      <button class="btn btn-jump" type="button" data-country="USA">USA</button>
-      <button id="near-me" class="btn btn-jump" type="button">◎ Near me</button>
-    </div>
-    <p id="map-message" class="px-3 mb-1" role="status"></p>
     <div id="stamp-map" aria-label="Map of stamp spots"></div>
+    <div class="headline">
+      <h1>Every stop has its own stamp</h1>
+      <p>Find the ink, press it in your notebook, keep the memory here.</p>
+      <a class="btn btn-stamp btn-lg" href="#spots">See the places</a>
+    </div>
+    <div class="map-controls">
+      <p id="map-message" role="status"></p>
+      <div class="switch" role="group" aria-label="Jump to a country">
+        <button class="btn btn-jump" type="button" data-country="World">World</button>
+        <button class="btn btn-jump" type="button" data-country="Taiwan">Taiwan</button>
+        <button class="btn btn-jump" type="button" data-country="Japan">Japan</button>
+        <button class="btn btn-jump" type="button" data-country="Korea">Korea</button>
+        <button class="btn btn-jump" type="button" data-country="USA">USA</button>
+        <button id="near-me" class="btn btn-jump" type="button">Near me</button>
+      </div>
+    </div>
   </section>
   </div>
 
-  <!-- How it works. The stamp shapes behind move at different speeds (GSAP). -->
+  <!-- How it works: three real steps, in order. The big rings drift as you scroll. -->
   <section class="how">
     <div class="float-stamp float-1" aria-hidden="true">旅</div>
     <div class="float-stamp float-2" aria-hidden="true">集</div>
     <div class="float-stamp float-3" aria-hidden="true">章</div>
     <div class="container position-relative">
-      <h2 class="reveal text-center mb-4">How it works 怎麼玩</h2>
-      <div class="row g-3">
-        <div class="col-md-4"><div class="how-card reveal"><h3 class="h5">1. Find a spot 找地點</h3><p class="mb-0">Pick a pin on the map and see where the stamp is kept.</p></div></div>
-        <div class="col-md-4"><div class="how-card reveal"><h3 class="h5">2. Check the ink 看印台</h3><p class="mb-0">See what the last visitor reported before you travel.</p></div></div>
-        <div class="col-md-4"><div class="how-card reveal"><h3 class="h5">3. Collect and keep 蓋章收藏</h3><p class="mb-0">Stamp your notebook there, then add it to your scrapbook here.</p></div></div>
-      </div>
+      <h2 class="reveal">Three moves, one memory</h2>
+      <ol class="steps">
+        <li class="reveal"><span class="glyph" lang="zh-Hant" aria-hidden="true">尋</span><h3>Find it</h3><p>Pick a place on the map and see where its stamp is kept.</p></li>
+        <li class="reveal"><span class="glyph" lang="zh-Hant" aria-hidden="true">蓋</span><h3>Press it</h3><p>Check the last ink report, go there and stamp your own notebook.</p></li>
+        <li class="reveal"><span class="glyph" lang="zh-Hant" aria-hidden="true">藏</span><h3>Keep it</h3><p>Add it to a leather scrapbook that ages as your collection grows.</p></li>
+      </ol>
     </div>
   </section>
 
@@ -65,110 +73,158 @@
   <main id="app" v-cloak>
     <div class="notice-area" role="status"><p v-if="notice" class="notice" :class="{ 'notice-error': noticeIsError }">{{ notice }}</p></div>
 
-    <section id="spots" class="container py-4">
-      <h2 class="mb-3">Stamp spots 蓋章地點</h2>
-
-      <form class="d-flex flex-wrap align-items-end gap-2 mb-3" @submit.prevent="saveNickname">
-        <div>
-          <label for="nickname" class="form-label mb-1">Your nickname</label>
-          <input id="nickname" ref="nicknameInput" v-model="nicknameDraft" class="form-control" maxlength="20" autocomplete="off">
-        </div>
-        <button class="btn btn-stamp" type="submit">{{ username ? "Switch" : "Start collecting" }}</button>
-        <span v-if="username" class="pb-2">Collecting as <strong>{{ username }}</strong></span>
-      </form>
-
-      <label for="search" class="visually-hidden">Search spots</label>
-      <input id="search" v-model="search" type="search" class="form-control mb-2" placeholder="Search by name (English or local)">
-      <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Filter by country">
-        <button v-for="option in countries" :key="option" type="button" class="btn btn-jump"
-                :class="{ active: country === option }" :aria-pressed="country === option"
-                @click="country = option">{{ option }}</button>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <label class="d-flex align-items-center gap-2">Type
-          <select v-model="type" class="form-select w-auto">
-            <option v-for="option in types" :key="option">{{ option }}</option>
-          </select>
-        </label>
-        <label class="form-check m-0"><input v-model="inkGoodOnly" type="checkbox" class="form-check-input"> Ink good only</label>
-        <label class="form-check m-0"><input v-model="notCollectedOnly" type="checkbox" class="form-check-input"> Not yet collected</label>
-      </div>
-
-      <p v-if="isLoading">Loading stamp spots…</p>
-      <p v-else-if="loadError" class="text-danger">Could not load the stamp spots. We will try again shortly.</p>
-      <p v-else>{{ filteredSpots.length }} of {{ spots.length }} spots</p>
-      <p v-if="!isLoading && spots.length && !filteredSpots.length">Nothing matches. Try removing a filter.</p>
-
-      <div class="row g-3">
-        <div v-for="spot in filteredSpots" :key="spot._id" class="col-md-6 col-xl-4">
-          <article class="spot-card h-100">
-            <div class="d-flex gap-3">
-              <img class="spot-stamp" :class="{ faint: !isCollected(spot) }" :src="stampImage(spot)" alt="">
+    <section id="spots">
+      <div class="toolbar">
+        <div class="container">
+          <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <h2 class="m-0">The places</h2>
+            <form class="d-flex flex-wrap align-items-end gap-2" @submit.prevent="saveNickname">
               <div>
-                <p class="mb-1"><span class="chip">{{ spot.country }} · {{ spot.type }}</span></p>
-                <h3 class="h5 mb-0">{{ spot.localName }}</h3>
-                <p class="mb-0 text-secondary">{{ spot.englishName }}</p>
+                <label for="nickname" class="form-label mb-1 small">Your nickname</label>
+                <input id="nickname" ref="nicknameInput" v-model="nicknameDraft" class="form-control" maxlength="20" autocomplete="off">
               </div>
+              <button class="btn btn-stamp" type="submit">{{ username ? "Switch" : "Start collecting" }}</button>
+              <span v-if="username" class="pb-2">Collecting as <strong>{{ username }}</strong></span>
+            </form>
+          </div>
+          <div class="filters">
+            <label for="search" class="visually-hidden">Search places</label>
+            <input id="search" v-model="search" type="search" class="form-control" placeholder="Search a name">
+            <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter by country">
+              <button v-for="option in countries" :key="option" type="button" class="btn btn-jump"
+                      :class="{ active: country === option }" :aria-pressed="country === option"
+                      @click="country = option">{{ option }}</button>
             </div>
-            <p class="small mb-1 mt-2"><strong>Where:</strong> {{ spot.stampLocation }}</p>
-            <p class="small mb-1"><strong>Hours:</strong> {{ spot.hours || "not stated" }}</p>
-            <p class="mb-2">
-              <span class="chip ink" :class="'ink-' + spot.inkStatus">{{ inkText(spot) }}</span>
-              <span v-if="spot.inkUpdated" class="small text-secondary"> {{ timeAgo(spot.inkUpdated) }}</span>
-            </p>
-            <div class="d-flex flex-wrap gap-2 mt-auto">
-              <button type="button" class="btn" :class="isCollected(spot) ? 'btn-collected' : 'btn-stamp'"
-                      :disabled="busySpotId === spot._id" @click="toggleCollect(spot)">
-                {{ isCollected(spot) ? "✓ Collected" : "Collect" }}
-              </button>
-              <select class="form-select w-auto" :aria-label="'Report ink at ' + spot.englishName" @change="reportInk(spot, $event)">
+            <label class="d-flex align-items-center gap-2">Type
+              <select id="type" v-model="type" class="form-select w-auto">
+                <option v-for="option in types" :key="option">{{ option }}</option>
+              </select>
+            </label>
+            <label class="form-check m-0"><input v-model="inkGoodOnly" type="checkbox" class="form-check-input"> Ink good only</label>
+            <label class="form-check m-0"><input v-model="notCollectedOnly" type="checkbox" class="form-check-input"> Not yet collected</label>
+          </div>
+        </div>
+      </div>
+
+      <p v-if="isLoading" class="container py-5">Loading places…</p>
+      <p v-else-if="loadError && !spots.length" class="container py-5">Could not load the places. Check that the server is running; we try again every 30 seconds.</p>
+      <p v-else-if="!selected" class="container py-5">Nothing matches. Remove a filter or clear the search.</p>
+
+      <!-- One place fills the screen: its photo, its ticket and a station sign. -->
+      <div v-show="selected" class="stage" tabindex="0" aria-label="Selected place. Arrow keys show the previous and next one."
+           @keydown.left.self.prevent="step(-1)" @keydown.right.self.prevent="step(1)">
+        <div class="stage-photos">
+          <transition name="photo">
+            <div v-if="selected" :key="selected._id" class="stage-photo" :class="{ 'no-photo': !photoOf(selected) }">
+              <img v-if="photoOf(selected)" :src="photoOf(selected).file" :alt="'Photo of ' + selected.englishName">
+              <span v-else aria-hidden="true">{{ selected.localName }}</span>
+            </div>
+          </transition>
+        </div>
+
+        <template v-if="selected">
+          <p class="vertical-name" :lang="langOf(selected)" aria-hidden="true">{{ selected.localName }}</p>
+
+          <article class="ticket" :aria-label="selected.englishName">
+            <p class="ticket-kind">{{ selected.type }} in {{ selected.country }}</p>
+            <h3 :lang="langOf(selected)">{{ selected.localName }}</h3>
+            <p class="ticket-english">{{ selected.englishName }}</p>
+            <img class="ticket-stamp" :class="{ faint: !isCollected(selected) }" :src="stampImage(selected)" alt="">
+            <dl>
+              <dt>Stamp is at</dt><dd>{{ selected.stampLocation }}</dd>
+              <dt>Hours</dt><dd>{{ selected.hours || "not stated" }}</dd>
+              <dt>Ink</dt>
+              <dd><span class="ink" :class="'ink-' + selected.inkStatus">{{ inkText(selected) }}</span>
+                <span v-if="selected.inkUpdated" class="small"> ({{ timeAgo(selected.inkUpdated) }})</span></dd>
+            </dl>
+            <button type="button" class="btn btn-lg w-100 collect" :class="isCollected(selected) ? 'btn-collected' : 'btn-stamp'"
+                    :disabled="busySpotId === selected._id" @click="toggleCollect(selected)">
+              {{ isCollected(selected) ? "✓ Collected (tap to remove)" : "Stamp it" }}
+            </button>
+            <div class="ticket-actions">
+              <select class="form-select report" :aria-label="'Report ink at ' + selected.englishName" @change="reportInk(selected, $event)">
                 <option value="">Report ink…</option>
                 <option v-for="status in inkStatuses" :key="status">{{ status }}</option>
               </select>
-              <button type="button" class="btn btn-jump" @click="locate(spot)">Locate</button>
-              <a class="btn btn-jump" :href="googleMapsUrl(spot)" target="_blank" rel="noopener">Google Maps ↗</a>
+              <button type="button" class="btn btn-jump" @click="locate(selected)">Show on map</button>
+              <a class="btn btn-jump maps" :href="googleMapsUrl(selected)" target="_blank" rel="noopener">Google Maps</a>
             </div>
+            <p class="ticket-note">Check before you go: details may be out of date.
+              <span v-if="photoOf(selected)">Photo: <a :href="photoOf(selected).page" target="_blank" rel="noopener">{{ photoOf(selected).artist }}</a>, {{ photoOf(selected).licence }}.</span></p>
           </article>
+
+          <nav class="station-sign" :class="'line-' + selected.country" aria-label="Previous and next place">
+            <button type="button" class="sign-side" @click="step(-1)"><span aria-hidden="true">◀</span> <span :lang="langOf(neighbour(-1))">{{ neighbour(-1).localName }}</span></button>
+            <div class="sign-now" aria-live="polite">
+              <strong :lang="langOf(selected)">{{ selected.localName }}</strong>
+              <span>{{ selected.englishName }}</span>
+              <span class="visually-hidden">, {{ position }} of {{ filteredSpots.length }}</span>
+            </div>
+            <button type="button" class="sign-side" @click="step(1)"><span :lang="langOf(neighbour(1))">{{ neighbour(1).localName }}</span> <span aria-hidden="true">▶</span></button>
+          </nav>
+        </template>
+      </div>
+
+      <!-- The sideways strip of photos (CSS scroll snap). -->
+      <div class="filmstrip-wrap">
+        <p class="count">{{ filteredSpots.length }} of {{ spots.length }} places</p>
+        <div ref="strip" class="filmstrip">
+          <button v-for="spot in filteredSpots" :key="spot._id" type="button" class="frame" :data-id="spot._id"
+                  :class="{ current: selected && spot._id === selected._id }"
+                  :aria-current="selected && spot._id === selected._id" @click="select(spot)">
+            <img v-if="photoOf(spot)" :src="photoOf(spot).thumb" alt="" loading="lazy">
+            <span v-else class="frame-blank" aria-hidden="true">{{ spot.localName }}</span>
+            <img v-if="isCollected(spot)" class="frame-stamp" :src="stampImage(spot)" alt="Collected">
+            <span class="frame-name"><span :lang="langOf(spot)">{{ spot.localName }}</span><small>{{ spot.englishName }}</small></span>
+          </button>
         </div>
       </div>
-      <p class="small text-secondary mt-3">Check before you go: spot details come from public lists and travel blogs and may be out of date.</p>
     </section>
 
-    <section id="scrapbook" class="py-4">
+    <section id="scrapbook">
       <div class="container">
-        <h2 class="mb-1">My scrapbook 集章簿</h2>
-        <p class="small mb-3">Want to see a filled one? Use the nickname <strong>demo</strong>.</p>
+        <h2>Your scrapbook</h2>
+        <p class="hint">Want to see a filled one? Use the nickname <strong>demo</strong>.</p>
         <scrapbook-book :username="username" :spots="spots" :collected-ids="collectedIds"></scrapbook-book>
       </div>
     </section>
 
-    <section id="passport" class="container py-4">
-      <h2 class="mb-3">My passport 集章護照</h2>
-      <p v-if="!username">Enter a nickname above to start your passport.</p>
-      <template v-else>
-        <p class="h5">{{ collectedIds.length }} of {{ spots.length }} stamps · {{ points }} points · {{ rankName }}</p>
-        <div class="progress mb-3" role="progressbar" aria-label="Stamps collected" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
+    <section id="passport">
+      <div class="container">
+        <h2>Your passport</h2>
+        <p v-if="!username">Enter a nickname above the places to open your passport.</p>
+        <p v-else class="score">{{ collectedIds.length }} of {{ spots.length }} stamps, {{ points }} points. You are a {{ rankName }}.</p>
+        <div v-if="username" class="progress mb-4" role="progressbar" aria-label="Stamps collected" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
           <div class="progress-bar" :style="{ width: progressPercent + '%' }"></div>
         </div>
-        <div class="stamp-grid">
-          <button v-for="spot in spots" :key="spot._id" type="button" class="stamp-tile"
-                  :class="{ faint: !isCollected(spot) }" @click="locate(spot)"
-                  :title="spot.englishName + (isCollected(spot) ? ' (collected)' : ' (not yet)')">
-            <img :src="stampImage(spot)" :alt="spot.englishName + (isCollected(spot) ? ', collected' : ', not collected')">
-          </button>
+        <ul class="rank-list">
+          <li v-for="rank in ranks" :key="rank.name" :class="{ earned: username && collectedIds.length >= rank.needed }">
+            <span class="rank-seal" lang="zh-Hant" aria-hidden="true">{{ rank.seal }}</span>
+            <strong>{{ rank.name }}</strong><span>{{ rank.needed ? rank.needed + " stamps" : "Where everyone starts" }}</span>
+          </li>
+        </ul>
+        <div class="booklet">
+          <div v-for="page in passportPages" :key="page.country" class="booklet-page">
+            <h3>{{ page.country }} <span>{{ page.have }} of {{ page.spots.length }}</span></h3>
+            <div class="stamp-grid">
+              <button v-for="spot in page.spots" :key="spot._id" type="button" class="stamp-tile"
+                      :class="{ empty: !isCollected(spot) }" @click="show(spot)"
+                      :title="spot.englishName + (isCollected(spot) ? ' (collected)' : ' (not yet)')">
+                <img v-if="isCollected(spot)" :src="stampImage(spot)" :alt="spot.englishName + ', collected'">
+                <span v-else :lang="langOf(spot)">{{ spot.localName }}<span class="visually-hidden">, not collected</span></span>
+              </button>
+            </div>
+          </div>
         </div>
-      </template>
-      <ul class="rank-list mt-3">
-        <li class="rank-step">集章新手 Stamp Beginner: start here</li>
-        <li class="rank-step">集章達人 Stamp Collector: one third of all spots</li>
-        <li class="rank-step">集章大師 Stamp Master: two thirds of all spots</li>
-      </ul>
+      </div>
     </section>
   </main>
 
-  <footer class="topbar small px-3 py-3">
-    <p class="mb-1">No login: anyone who knows your nickname can see and change your passport and scrapbook.</p>
-    <p class="mb-0">Map © OpenStreetMap contributors. Earth image: NASA Earth Observatory. Country outlines: Natural Earth.</p>
+  <footer class="site-footer">
+    <div class="container">
+      <p>No login: anyone who knows your nickname can see and change your passport and scrapbook.</p>
+      <p>Map © OpenStreetMap contributors. Earth image: NASA Earth Observatory. Country outlines: Natural Earth. Leather and wood textures: Poly Haven. Place photos: Wikimedia Commons, credited on each ticket and in <a href="data/photos.json">the photo list</a>.</p>
+    </div>
   </footer>
 
   <!-- The scrapbook component's HTML (used by scrapbook.js). -->
@@ -180,7 +236,7 @@
           <span class="cover-art cover-worn" :style="{ opacity: wear }"></span>
           <span class="cover-title">集章之旅<small>{{ username ? username + "'s scrapbook" : "Stamp scrapbook" }}</small></span>
         </button>
-        <p class="text-center mt-2 mb-0">{{ collectedIds.length }} stamps. Tap the cover to open.</p>
+        <p class="cover-hint">{{ collectedIds.length }} stamps. Tap the cover to open.</p>
       </div>
 
       <div v-else ref="book" class="book" :style="{ '--wear': wear }">
@@ -195,7 +251,7 @@
         <div ref="pageRow" class="book-pages" tabindex="0" aria-label="Scrapbook pages, scroll sideways">
           <div v-for="(page, number) in pages" :key="tab + number" class="book-page">
             <p v-if="!page.length" class="text-secondary text-center mt-5">{{ emptyText }}</p>
-            <button v-for="entry in page" :key="entry.key" type="button" class="entry" @click="openEntry(entry)">
+            <button v-for="entry in page" :key="entry.key" type="button" class="entry" :class="{ print: entry.itemId }" @click="openEntry(entry)">
               <img :src="entry.image" :alt="entry.title">
               <span>{{ entry.title }}</span>
             </button>
