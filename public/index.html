@@ -116,19 +116,19 @@
         <div class="stage-photos">
           <transition name="photo">
             <div v-if="selected" :key="selected._id" class="stage-photo" :class="{ 'no-photo': !photoOf(selected) }">
-              <img v-if="photoOf(selected)" :src="photoOf(selected).file" :alt="'Photo of ' + selected.englishName">
+              <img v-if="photoOf(selected)" :class="{ tall: photoOf(selected).tall }" :src="photoOf(selected).file" :alt="'Photo of ' + selected.englishName">
               <span v-else aria-hidden="true">{{ selected.localName }}</span>
             </div>
           </transition>
         </div>
 
         <template v-if="selected">
-          <p class="vertical-name" :lang="langOf(selected)" aria-hidden="true">{{ selected.localName }}</p>
+          <p v-if="selected.localName !== selected.englishName" class="vertical-name" :lang="langOf(selected)" aria-hidden="true">{{ selected.localName }}</p>
 
           <article class="ticket" :aria-label="selected.englishName">
             <p class="ticket-kind">{{ selected.type }} in {{ selected.country }}</p>
             <h3 :lang="langOf(selected)">{{ selected.localName }}</h3>
-            <p class="ticket-english">{{ selected.englishName }}</p>
+            <p class="ticket-english">{{ selected.localName !== selected.englishName ? selected.englishName : "" }}</p>
             <img class="ticket-stamp" :class="{ faint: !isCollected(selected) }" :src="stampImage(selected)" alt="">
             <dl>
               <dt>Stamp is at</dt><dd>{{ selected.stampLocation }}</dd>
@@ -157,7 +157,7 @@
             <button type="button" class="sign-side" @click="step(-1)"><span aria-hidden="true">◀</span> <span :lang="langOf(neighbour(-1))">{{ neighbour(-1).localName }}</span></button>
             <div class="sign-now" aria-live="polite">
               <strong :lang="langOf(selected)">{{ selected.localName }}</strong>
-              <span>{{ selected.englishName }}</span>
+              <span v-if="selected.localName !== selected.englishName">{{ selected.englishName }}</span>
               <span class="visually-hidden">, {{ position }} of {{ filteredSpots.length }}</span>
             </div>
             <button type="button" class="sign-side" @click="step(1)"><span :lang="langOf(neighbour(1))">{{ neighbour(1).localName }}</span> <span aria-hidden="true">▶</span></button>
@@ -175,7 +175,7 @@
             <img v-if="photoOf(spot)" :src="photoOf(spot).thumb" alt="" loading="lazy">
             <span v-else class="frame-blank" aria-hidden="true">{{ spot.localName }}</span>
             <img v-if="isCollected(spot)" class="frame-stamp" :src="stampImage(spot)" alt="Collected">
-            <span class="frame-name"><span :lang="langOf(spot)">{{ spot.localName }}</span><small>{{ spot.englishName }}</small></span>
+            <span class="frame-name"><span :lang="langOf(spot)">{{ spot.localName }}</span><small v-if="spot.localName !== spot.englishName">{{ spot.englishName }}</small></span>
           </button>
         </div>
       </div>
