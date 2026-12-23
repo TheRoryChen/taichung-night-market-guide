@@ -63,7 +63,7 @@
 
   <!-- Everything inside #app is drawn by Vue (app.js). -->
   <main id="app" v-cloak>
-    <p v-if="notice" class="notice" :class="{ 'notice-error': noticeIsError }" role="status">{{ notice }}</p>
+    <div class="notice-area" role="status"><p v-if="notice" class="notice" :class="{ 'notice-error': noticeIsError }">{{ notice }}</p></div>
 
     <section id="spots" class="container py-4">
       <h2 class="mb-3">Stamp spots 蓋章地點</h2>

@@ -154,11 +154,16 @@ async function getCollectedSpotIds(username) {
 }
 
 // Collecting a stamp that is already collected removes it (and vice versa).
-function toggleStamp(collectedSpotIds, spotId) {
-  if (collectedSpotIds.includes(spotId)) {
-    return collectedSpotIds.filter((id) => id !== spotId);
-  }
-  return collectedSpotIds.concat(spotId);
+// We change just this one stamp ($addToSet / $pull) instead of saving the whole
+// list. Saving the whole list lost stamps when two requests arrived together,
+// because the second one overwrote the first.
+async function toggleStamp(username, spotId) {
+  const collected = await getCollectedSpotIds(username);
+  const change = collected.includes(spotId)
+    ? { $pull: { collectedSpotIds: spotId } }
+    : { $addToSet: { collectedSpotIds: spotId } };
+  // upsert: true creates the passport on the first stamp.
+  await passportsDb.updateAsync({ username: username }, change, { upsert: true });
 }
 
 // Every JPEG file starts with these three bytes. The file name and the type the
@@ -264,15 +269,8 @@ app.post("/api/passport/collect", async (req, res) => {
     return res.status(404).json({ error: "Spot not found" });
   }
 
-  const oldIds = await getCollectedSpotIds(username);
-  const newIds = toggleStamp(oldIds, spot._id);
-
-  // upsert: true creates the passport on the first stamp.
-  await passportsDb.updateAsync(
-    { username: username },
-    { $set: { collectedSpotIds: newIds } },
-    { upsert: true }
-  );
+  await toggleStamp(username, spot._id);
+  const newIds = await getCollectedSpotIds(username);
   res.json(buildPassportResponse(username, newIds));
 });
 

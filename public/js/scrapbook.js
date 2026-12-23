@@ -236,7 +236,16 @@
     mounted() {
       this.loadItems();
       this.onKey = (event) => {
-        if (event.key === "Escape" && this.selected) this.closeEntry();
+        if (!this.selected) return;
+        if (event.key === "Escape") this.closeEntry();
+        // Keep Tab inside the open picture instead of wandering behind it.
+        if (event.key === "Tab") {
+          const buttons = [...document.querySelectorAll(".viewer button")];
+          const step = event.shiftKey ? -1 : 1;
+          const next = (buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length;
+          event.preventDefault();
+          buttons[next].focus();
+        }
       };
       document.addEventListener("keydown", this.onKey);
     },

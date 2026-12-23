@@ -16,6 +16,7 @@ let THREE = null;
 let stage = null; // the renderer, scene, camera and models, built on first use
 let timeline = null;
 let lastFocused = null;
+let latestPlay = 0; // lets a slow, older load notice it has been replaced
 
 // The 3D library is only downloaded the first time it is needed.
 async function buildStage() {
@@ -101,7 +102,10 @@ function showStill(image) {
 }
 
 async function play(reward) {
-  lastFocused = document.activeElement;
+  if (timeline) timeline.kill();
+  const thisPlay = ++latestPlay;
+  // If a reward is already open, keep the element focused before the first one.
+  if (overlay.hidden) lastFocused = document.activeElement;
   document.getElementById("reward-name").textContent = reward.name;
   document.getElementById("reward-score").textContent = reward.points + " points · " + reward.rank;
   still.alt = "Stamp of " + reward.name;
@@ -119,9 +123,10 @@ async function play(reward) {
     stage = stage || (await buildStage());
     const texture = await new THREE.TextureLoader().loadAsync(reward.image);
     texture.colorSpace = THREE.SRGBColorSpace;
+    if (overlay.hidden || thisPlay !== latestPlay) return; // skipped or replaced while loading
+    if (stage.print.material.map) stage.print.material.map.dispose(); // free the old picture
     stage.print.material.map = texture;
     stage.print.material.needsUpdate = true;
-    if (overlay.hidden) return; // skipped while loading
     resize();
     animate();
   } catch (error) {

@@ -939,6 +939,24 @@ Everything had to be tested together, and the documents still described the nigh
 
 ---
 
+## Polish: lost stamps and accessibility (2026-12-24, overnight)
+
+### Prompt
+
+> Ive restarted claude I am about to sleep so I want you to a lot of the heavy work when i sleep keep in mind usage though I ll sleep about 8 hours so feel free to run as long as usage is fine and if usage resets you can carry on
+
+### Problem
+
+Reviewing the finished code showed that quick clicks could lose stamps, and some keyboard and screen reader gaps.
+
+### Solving
+
+- Bug: eight "collect" requests sent at once saved only three stamps, because each saved the whole list and overwrote the others. The server now changes one stamp at a time (`$addToSet` / `$pull`); the same test keeps all eight.
+- The page also updates only the clicked stamp, so late answers cannot undo newer ones.
+- Tab now stays inside the large picture view, messages are announced to screen readers, and a replaced 3D reward frees its old picture.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

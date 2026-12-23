@@ -140,12 +140,15 @@ const app = Vue.createApp({
       this.busySpotId = spot._id;
       try {
         const passport = await postJson("/api/passport/collect", { username: this.username, spotId: spot._id });
-        this.collectedIds = passport.collectedSpotIds;
-        const isNew = this.isCollected(spot);
+        // Change only this stamp: answers to two quick clicks can arrive in
+        // either order, and the older one would undo the newer.
+        const isNew = passport.collectedSpotIds.includes(spot._id);
+        const others = this.collectedIds.filter((id) => id !== spot._id);
+        this.collectedIds = isNew ? others.concat(spot._id) : others;
         this.showNotice((isNew ? "Collected " : "Removed ") + spot.englishName + ".", false);
         // The reward only plays for a new stamp.
         if (isNew && window.StampReward) {
-          window.StampReward.play({ image: this.stampImage(spot), name: spot.localName + " " + spot.englishName, points: passport.points, rank: this.rankName });
+          window.StampReward.play({ image: this.stampImage(spot), name: spot.localName + " " + spot.englishName, points: this.points, rank: this.rankName });
         }
       } catch (error) {
         this.showNotice(error.message, true);
