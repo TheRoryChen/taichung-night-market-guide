@@ -32,7 +32,9 @@ let lastTime = 0;
 // True once the visitor presses Skip, which can be before the image has loaded.
 let skipRequested = false;
 // GSAP changes this number; every frame the stars read it.
-const motion = { starSpeed: 0.4 };
+// shift slides the globe sideways (in pixels), to line up with the flat map,
+// whose centre is to the right of the headline on wide screens.
+const motion = { starSpeed: 0.4, shift: 0 };
 
 function degreesToRadians(degrees) {
   return (degrees * Math.PI) / 180;
@@ -149,6 +151,8 @@ function drawFrame(time) {
   const seconds = Math.min((time - lastTime) / 1000, 0.05);
   lastTime = time;
   moveStars(seconds);
+  // A negative offset moves the whole picture to the right.
+  camera.setViewOffset(window.innerWidth, window.innerHeight, -motion.shift, 0, window.innerWidth, window.innerHeight);
   renderer.render(scene, camera);
   frameId = requestAnimationFrame(drawFrame);
 }
@@ -181,12 +185,14 @@ function play() {
   earth.rotation.set(0.25, end.y - 2.4, 0);
   camera.position.set(0, 0, startDistance());
   motion.starSpeed = 0.4;
+  motion.shift = 0;
 
   timeline = gsap.timeline({ onComplete: finish });
   timeline
     .to(earth.rotation, { y: end.y - 0.7, duration: 1.6, ease: "sine.in" })
     .to(earth.rotation, { x: end.x, y: end.y, duration: 2.6, ease: "power2.out" })
     .to(camera.position, { z: target.distance, duration: 2.8, ease: "power2.inOut" }, "<0.2")
+    .to(motion, { shift: window.SpotMap.coveredWidth() / 2, duration: 2.8, ease: "power2.inOut" }, "<")
     // The stars surge while the camera flies, then settle.
     .to(motion, { starSpeed: 22, duration: 1.3, ease: "power2.in" }, "<")
     .to(motion, { starSpeed: 0.6, duration: 1.5, ease: "power2.out" }, ">")

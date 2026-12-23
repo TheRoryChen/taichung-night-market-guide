@@ -255,6 +255,7 @@
     setSpots: setSpots,
     updateSpot: updateSpot,
     focusSpot: focusSpot,
+    coveredWidth: coveredWidth,
   };
 
   // Safety net: if the globe script never starts (for example the 3D library
