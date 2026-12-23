@@ -62,7 +62,7 @@ Audience: local collectors and foreign visitors.
 - "Near me" asks for exact location and shows the closest spots. The location stays in the browser.
 - Pins are coloured by ink status, as in the current brief.
 
-### 3. Scrapbook (`app.js`, Vue)
+### 3. Scrapbook (`scrapbook.js`, Vue)
 - **Leather cover, closed at first.** Click it and the cover swings open in 3D (CSS 3D moved by GSAP, about 1.5 seconds), showing the pages. A Close button shuts it again. With reduced motion on, it opens at once.
 - **It ages with your collection.** Blender renders two pictures of the same cover: semi-new, and well-worn (scratches, faded edges, darker creases). The worn picture lies on top and gets more visible with each stamp: `stamps collected / total spots`. The page edges yellow the same way. Removing a stamp reverses it.
 - Inside are pages you swipe sideways. This is the **required CSS carousel** and replaces "Featured stamps".
@@ -84,7 +84,7 @@ Audience: local collectors and foreign visitors.
 
 ## Server and data
 
-NeDB: `spots.db`, `passports.db`, and new `scrapbook.db`. Seed spots move to `seed/spots.json`. Each spot gets a readable fixed `_id` (e.g. `tw-taichung-station`), which also names its image. Spot fields are those in `seed/spots.json` plus `description`, `inkStatus` and `inkUpdated`.
+NeDB: `spots.db`, `passports.db`, and new `scrapbook.db`. Seed spots move to `seed/spots.json`. Each spot gets a readable fixed `_id` (e.g. `tw-taichung-station`), which also names its image. Spot fields are those in `seed/spots.json` plus `inkStatus` and `inkUpdated`.
 
 | Method and path | Does |
 | --- | --- |

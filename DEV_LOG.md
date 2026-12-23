@@ -919,6 +919,26 @@ The plan's leather scrapbook, country outlines, "Near me" and 3D stamp reward we
 
 ---
 
+## Testing, fixes and documents (2026-12-24, overnight)
+
+### Prompt
+
+> Ive restarted claude I am about to sleep so I want you to a lot of the heavy work when i sleep keep in mind usage though I ll sleep about 8 hours so feel free to run as long as usage is fine and if usage resets you can carry on
+
+### Problem
+
+Everything had to be tested together, and the documents still described the night-market version.
+
+### Solving
+
+- Full scripted tests in a hidden Chrome (opening, every button and form, phone, reduced motion, blocked files) and against the server, three rounds with no failures.
+- Bug: on phones the header plus map was taller than the screen. A `.first-screen` flex column fixed it.
+- Bug: the world view showed only Europe on a phone; it now zooms further out.
+- Two test failures were mistakes in the test (checking before the page had loaded), not in the site.
+- Rewrote `README.md` and `REFERENCES.md` for Stamp Trail and added `CHECKOFF.md`.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

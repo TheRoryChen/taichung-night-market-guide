@@ -1,9 +1,7 @@
 # 集章之旅 Stamp Trail
 
 A stamp collection and photo scrapbook for free commemorative ink stamps in
-Taiwan and other countries, with ink pad reports and a stamp map.
-
-**Status:** the server, opening animation and map work; spot cards, passport and scrapbook are not built yet. See `BRIEF.md` and `PLAN.md`.
+Taiwan, Japan, Korea and the USA, with a stamp map and ink pad reports.
 
 ## Run
 
@@ -12,6 +10,39 @@ npm install
 node server.js
 ```
 
-Then open http://localhost:3000
+Then open http://localhost:3000. Type the nickname `demo` to see a filled
+passport and scrapbook.
+
+## What is on the page
+
+- Opening animation: Earth in space, flying to your country (Three.js, GSAP)
+- Map with pins, country outlines and "Near me" (Leaflet)
+- Stamp spot cards with search, filters and ink reports (Vue, Bootstrap)
+- Leather scrapbook that wears as you collect, with sideways pages (CSS scroll snap)
+- 3D stamp when you collect (Three.js)
+- Passport with points and ranks
+- Scroll animations (GSAP ScrollTrigger)
+
+## Files
+
+| File | Does |
+| --- | --- |
+| `server.js` | Express server, NeDB databases, the seven API routes |
+| `seed/` | Starting data: 35 stamp spots and the demo scrapbook |
+| `public/index.html`, `public/css/style.css` | The page |
+| `public/js/` | One file per feature (see `CHECKOFF.md`) |
+| `3d/` | Blender files and the scripts that build them |
+
+## Adding your own stamp scans
+
+Save each scan as `public/images/stamps/<spot-id>.png` (ids are in
+`seed/spots.json`). It replaces the drawn stamp everywhere after a reload.
+
+## Starting the data again
+
+Stop the server, delete the `data` folder, start it again. This erases all
+passports, ink reports and uploads on that computer.
+
+No login: anyone who knows a nickname can see and change its passport and scrapbook.
 
 Wireframes: https://www.figma.com/design/qQXGWKNL2fCMSqUQpEIbGx

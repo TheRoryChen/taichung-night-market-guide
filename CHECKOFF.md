@@ -1,0 +1,95 @@
+# Check-off notes
+
+Plain-English tour of the code, then questions your teacher might ask. Open each
+file beside this page and find the function named. Practise saying it in your
+own words.
+
+## The big picture
+
+The browser asks the server for data as JSON. Vue turns that data into the page.
+When you press a button, the browser sends a request, the server checks it,
+saves it in a NeDB file, and answers. Vue then redraws what changed.
+
+```
+browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
+               <--- JSON ----
+```
+
+## File by file
+
+**`server.js`** - the backend.
+- `seedIfEmpty` copies `seed/spots.json` into the database on first start.
+- `cleanText` checks every text input is a string of the right length.
+- Seven routes: list spots, report ink, read passport, collect, list scrapbook,
+  upload, delete.
+- `isJpeg` reads the first three bytes of an upload, because a file name can lie.
+- The last `app.use` with four arguments is the error handler.
+
+**`public/js/app.js`** - the Vue app.
+- `data()` holds everything that can change. `computed` values (like
+  `filteredSpots`, `points`, `rankName`) are worked out from data automatically.
+- `callApi` wraps `fetch` and turns a 400 or 404 into an error.
+- `toggleCollect` sends the collect request, then plays the 3D stamp.
+
+**`public/js/scrapbook.js`** - a Vue component for the book.
+- `wear` is stamps collected divided by all spots. It sets how visible the worn
+  cover is and how yellow the pages are.
+- `shrinkToJpeg` draws your picture on a canvas and saves a smaller JPEG.
+- The sideways pages are CSS: `scroll-snap-type` in `style.css`.
+
+**`public/js/map.js`** - Leaflet.
+- `guessCountry` uses the time zone, so no permission pop-up.
+- `updateSpot` adds or changes one pin. `showNearest` sorts spots by distance.
+- It offers `window.SpotMap`, the only way other files touch the map.
+
+**`public/js/globe.js`** - the opening. A sphere with NASA's picture on it, star
+lines, and a GSAP timeline that turns the globe and moves the camera closer.
+
+**`public/js/stamp3d.js`** - the reward. Loads the Blender model, then a GSAP
+timeline: down into the ink, across, press (the picture appears), up and away.
+
+**`public/js/animations.js`** - ScrollTrigger: the round shapes move at
+different speeds (parallax), and boxes fade in as you reach them.
+
+**`public/js/stamp-art.js`** - draws a stamp on a canvas for spots with no scan.
+
+**`3d/*.py`** - Blender scripts that build the covers and the stamp.
+
+## Likely questions
+
+**Why Vue?** When data changes, the page updates itself. I don't have to find
+and edit HTML elements by hand.
+
+**What is the difference between `data` and `computed`?** `data` is stored.
+`computed` is calculated from it and recalculated when it changes.
+
+**Why NeDB?** It is a small database that saves to files, with no separate
+database program to install.
+
+**What happens if someone sends bad input?** The server checks it and answers
+400 or 404 with a message. Text goes on the page through Vue or `textContent`,
+so it is never run as HTML.
+
+**Why not trust the file name of an upload?** It can be faked. The server checks
+the file's first bytes, limits it to 2 MB and picks its own name.
+
+**How does the carousel work?** A flex row that scrolls sideways, with
+`scroll-snap-type: x mandatory`. The arrow buttons call `scrollBy`.
+
+**How does parallax work?** ScrollTrigger with `scrub: true` ties each shape's
+position to the scrollbar.
+
+**Why is there no login?** It is a class showcase. Anyone who knows a nickname
+can change it, and the page says so. A real site would need accounts.
+
+**What happens to the data on Render?** The free plan wipes files on restart, so
+spots and the demo are seeded again and visitors' data is lost.
+
+**Did you use AI?** Yes. `DEV_LOG.md` records the prompts, bugs and fixes.
+
+## Try these changes yourself
+
+1. Change points per stamp from 25 to 10 (two places: `server.js`, `app.js`).
+2. Change the stamp colour for Japan in `stamp-art.js`.
+3. Show three entries per scrapbook page instead of four (`scrapbook.js`).
+4. Add a spot to `seed/spots.json`, delete `data`, restart.

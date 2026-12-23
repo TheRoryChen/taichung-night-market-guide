@@ -61,7 +61,7 @@ function resize() {
   const height = canvas.clientHeight;
   stage.renderer.setSize(width, height, false);
   stage.camera.aspect = width / height;
-  const distance = Math.max(9, 9 / Math.max(stage.camera.aspect, 0.5));
+  const distance = Math.max(9, 10.8 / Math.max(stage.camera.aspect, 0.45));
   stage.camera.position.set(0, distance * 0.72, distance * 0.7);
   stage.camera.lookAt(0, 0.6, 0);
   stage.camera.updateProjectionMatrix();

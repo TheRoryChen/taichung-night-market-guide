@@ -62,5 +62,5 @@ Code rules stay the same: simple code, Vue Options API, no build step, pinned ve
 - [x] 4 leather cover
 - [x] 5 map outlines, Near me
 - [x] 6 3D stamp reward
-- [ ] 7 finish, tests, CHECKOFF.md
+- [x] 7 finish, tests, CHECKOFF.md
 - [ ] 8 polish
