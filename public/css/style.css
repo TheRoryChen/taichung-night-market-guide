@@ -114,4 +114,18 @@ section { scroll-margin-top: 0.5rem; }
 #skip-intro { position: absolute; top: 1rem; right: 1rem; }
 .opening-credit { position: absolute; bottom: 0.5rem; right: 0.75rem; margin: 0; font-size: 0.75rem; color: #B8C4DD; }
 /* On narrow phones the title would sit under the Skip button. */
-@media (max-width: 575px) { .opening-title { top: 12%; } #map-section { height: calc(100dvh - 90px); } }
+@media (max-width: 575px) {
+  .opening-title { top: 12%; }
+  .topbar nav { gap: 0.6rem !important; font-size: 0.85rem; }
+  #map-section { height: calc(100dvh - 90px); }
+  #map-section .btn-jump { padding-inline: 0.55rem; }
+}
+
+/* ---------- 3D stamp reward ---------- */
+#reward { position: fixed; inset: 0; z-index: 1900; display: flex; flex-direction: column; background: rgba(35, 57, 91, 0.94); color: var(--card); text-align: center; }
+/* display: flex above would otherwise beat the hidden attribute. */
+#reward[hidden] { display: none; }
+#reward-canvas { flex: 1; min-height: 0; width: 100%; }
+#reward-still { flex: 1; min-height: 0; object-fit: contain; margin: 2rem; background: var(--card); border-radius: 12px; }
+#reward-still[hidden], #reward-canvas[hidden] { display: none; }
+.reward-text { padding: 1rem 1rem 2rem; }

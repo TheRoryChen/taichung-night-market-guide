@@ -31,7 +31,8 @@
   }
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const map = L.map("stamp-map", { worldCopyJump: true });
+  // zoomSnap allows in-between zoom levels, used for the phone world view.
+  const map = L.map("stamp-map", { worldCopyJump: true, zoomSnap: 0.25 });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -45,7 +46,11 @@
   }
 
   function show(country, animate) {
-    const view = VIEWS[country];
+    let view = VIEWS[country];
+    // A phone is too narrow to fit America and Asia at zoom 2.
+    if (country === "World" && window.innerWidth < 768) {
+      view = { center: view.center, zoom: 0.75 };
+    }
     markActiveButton(country);
     if (animate && !reducedMotion) {
       map.flyTo(view.center, view.zoom);
@@ -96,10 +101,15 @@
   }
 
   function setSpots(spots) {
+    const isFirstLoad = allSpots.length === 0;
+    allSpots = spots;
     for (const spot of spots) {
       updateSpot(spot);
     }
-    document.getElementById("map-message").textContent = spots.length + " stamp spots. Click a pin for details.";
+    showOutlinesIfZoomedOut(); // the counts may have just arrived
+    if (isFirstLoad) {
+      document.getElementById("map-message").textContent = spots.length + " stamp spots. Click a pin for details.";
+    }
   }
 
   function focusSpot(spotId) {
@@ -118,6 +128,101 @@
     void container.offsetWidth;
     container.classList.add("pins-dropping");
   }
+
+  // ---------- Country outlines, shown only on the zoomed-out world view ----------
+
+  let allSpots = [];
+  let outlines = null;
+
+  function countSpots(country) {
+    return allSpots.filter((spot) => spot.country === country).length;
+  }
+
+  function showOutlinesIfZoomedOut() {
+    if (!outlines) return;
+    if (map.getZoom() <= 3) {
+      outlines.addTo(map);
+      countLabels.addTo(map);
+      for (const label of countLabels.getLayers()) {
+        label.setContent(label.options.country + " · " + countSpots(label.options.country));
+      }
+    } else {
+      outlines.remove();
+      countLabels.remove();
+    }
+  }
+
+  // Each label points a different way, so the three close neighbours in Asia do
+  // not cover each other.
+  const LABEL_SIDES = { Taiwan: "bottom", Japan: "top", Korea: "left", USA: "top" };
+  const countLabels = L.layerGroup(
+    Object.keys(LABEL_SIDES).map((country) =>
+      L.tooltip({ permanent: true, direction: LABEL_SIDES[country], country: country })
+        .setLatLng(VIEWS[country].center)
+        .setContent(country))
+  );
+
+  async function loadOutlines() {
+    try {
+      const response = await fetch("data/countries.geojson");
+      const data = await response.json();
+      outlines = L.geoJSON(data, {
+        style: { color: "#C8402F", weight: 2, fillOpacity: 0.2 },
+        onEachFeature: (feature, layer) => {
+          const name = feature.properties.name;
+          layer.on("click", () => show(name, true));
+        },
+      });
+      showOutlinesIfZoomedOut();
+    } catch (error) {
+      console.error(error); // the map works without outlines
+    }
+  }
+
+  // ---------- Near me ----------
+
+  let youMarker = null;
+
+  function distanceText(metres) {
+    return metres < 1000 ? Math.round(metres) + " m" : Math.round(metres / 1000) + " km";
+  }
+
+  // The position is used here in the browser only; it is never sent to us.
+  function showNearest(position) {
+    const here = L.latLng(position.coords.latitude, position.coords.longitude);
+    const nearest = allSpots
+      .map((spot) => ({ spot: spot, metres: map.distance(here, [spot.lat, spot.lng]) }))
+      .sort((a, b) => a.metres - b.metres)
+      .slice(0, 3);
+
+    if (youMarker) youMarker.remove();
+    youMarker = L.circleMarker(here, { radius: 8, color: "#FFFDF8", weight: 3, fillColor: "#1E6FD9", fillOpacity: 1 })
+      .bindTooltip("You")
+      .addTo(map);
+    markActiveButton("");
+    const points = nearest.map((entry) => [entry.spot.lat, entry.spot.lng]).concat([[here.lat, here.lng]]);
+    map.fitBounds(points, { padding: [40, 40], maxZoom: 13 });
+    document.getElementById("map-message").textContent =
+      "Nearest: " + nearest.map((entry) => entry.spot.englishName + " (" + distanceText(entry.metres) + ")").join(", ");
+  }
+
+  function findNearMe() {
+    const message = document.getElementById("map-message");
+    if (!navigator.geolocation || !allSpots.length) {
+      message.textContent = "Location is not available in this browser.";
+      return;
+    }
+    message.textContent = "Finding you…";
+    navigator.geolocation.getCurrentPosition(
+      showNearest,
+      () => (message.textContent = "We could not get your location. Use the country buttons instead."),
+      { timeout: 10000 }
+    );
+  }
+
+  map.on("zoomend", showOutlinesIfZoomedOut);
+  document.getElementById("near-me").addEventListener("click", findNearMe);
+  loadOutlines();
 
   for (const button of document.querySelectorAll("[data-country]")) {
     button.addEventListener("click", () => show(button.dataset.country, true));

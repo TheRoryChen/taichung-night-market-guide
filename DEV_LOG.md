@@ -897,6 +897,28 @@ The spot list, passport and scrapbook did not exist yet, and the teacher require
 
 ---
 
+## Leather cover, map outlines, Near me and 3D stamp (2026-12-24, overnight)
+
+### Prompt
+
+> Ive restarted claude I am about to sleep so I want you to a lot of the heavy work when i sleep keep in mind usage though I ll sleep about 8 hours so feel free to run as long as usage is fine and if usage resets you can carry on
+
+### Problem
+
+The plan's leather scrapbook, country outlines, "Near me" and 3D stamp reward were still missing.
+
+### Solving
+
+- Covers: `3d/make_cover.py` builds the leather in Blender (through the Blender MCP) and renders a semi-new and a worn picture. The page fades the worn one in as stamps are collected.
+- Bug: the first worn cover looked like wood. The scratches all ran the same way because one Mapping node stretches before it turns. Fixed with two nodes (turn, then stretch).
+- Bug: Blender refused `read_factory_settings` because it would disable the add-on; used `read_homefile(use_empty=True)`.
+- Map: outlines and spot counts from Natural Earth (public domain) on the world view; "Near me" shows the three closest spots. The location stays in the browser.
+- 3D reward: `3d/make_stamp.py` makes the stamp and ink pad (`stamp.glb`); `stamp3d.js` moves them with a GSAP timeline.
+- Bugs: Blender's `join` and glTF export failed without a window context (grouped under empties, and gave the export a window).
+- On phones the world view and header needed their own sizes.
+
+---
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

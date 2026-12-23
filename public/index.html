@@ -247,6 +247,18 @@
     </div>
   </script>
 
+  <!-- The 3D stamp shown after collecting (stamp3d.js). -->
+  <div id="reward" role="dialog" aria-modal="true" aria-labelledby="reward-title" hidden>
+    <canvas id="reward-canvas" aria-hidden="true"></canvas>
+    <img id="reward-still" alt="" hidden>
+    <div class="reward-text">
+      <h2 id="reward-title">New stamp! 蓋章成功</h2>
+      <p id="reward-name" class="h5 mb-1"></p>
+      <p id="reward-score" class="mb-2"></p>
+      <button id="reward-close" class="btn btn-light" type="button">Skip ▸</button>
+    </div>
+  </div>
+
   <!-- The opening animation covers the page until it finishes or is skipped. -->
   <div id="opening">
     <canvas id="globe-canvas" aria-hidden="true"></canvas>
