@@ -26,6 +26,7 @@ const PORT = process.env.PORT || 3000;
 const VALID_WAIT_STATUSES = ["No Wait", "15 min", "30+ min", "Sold Out"];
 const POINTS_PER_STAMP = 25;
 const MAX_USERNAME_LENGTH = 20;
+const USERNAME_ERROR = "username must be 1-" + MAX_USERNAME_LENGTH + " characters";
 
 // ---------------------------------------------------------------------------
 // Databases
@@ -51,164 +52,193 @@ const passportsDb = new Datastore({
 // Seed data
 // ---------------------------------------------------------------------------
 
-// One local SVG placeholder per category, so an image can never be broken.
-// (The SVG files themselves are created in Phase 2.)
-const CATEGORY_IMAGES = {
-  Snacks: "/images/snacks.svg",
-  Drinks: "/images/drinks.svg",
-  Desserts: "/images/desserts.svg",
-  "Late-Night": "/images/late-night.svg",
-};
-
-// SAMPLE DATA: the owner is still verifying these hours and prices, and the
-// frontend shows a "Sample data" note. Stalls 9-11 are real shops found in
-// blog posts (see REFERENCES.md); their coordinates are APPROXIMATE, taken
-// from street-level OpenStreetMap geocoding, not from the exact door.
+// STALL DATA, made as real as I could find (checked on 2026-12-16):
+//   - lat/lng: the exact pin of each shop on its Google Maps place page.
+//   - hours: the weekly opening hours shown on that same Google Maps page.
+//   - priceNum: the price of the "mustOrder" dish, from the source named in each
+//     stall's comment (all listed in REFERENCES.md). Prices change, so the
+//     frontend still shows the "Sample data" note.
+//   - image: a freely licensed photo of the dish (credits in REFERENCES.md and in
+//     the page footer). These are photos of the DISH, not of the shop itself.
+// All eleven stalls are real shops (checked on 2026-12-16). Two of them replaced
+// earlier made-up examples; the comment on each says what it replaced.
 // Plain objects with no _id: NeDB adds the _id when we insert them.
 const seedStalls = [
   // ---- Yizhong Street ----
   {
+    // Price: NT$90 for the giant cutlet (blog posts from 2024).
     name: "一中豪大雞排",
     englishName: "Crispy Giant Fried Chicken",
     market: "Yizhong Street",
     category: "Snacks",
     priceNum: 90,
-    hours: "15:00–23:30",
+    hours: "Tue–Fri 15:00–23:00, Sat 12:30–23:00, closed Sun & Mon",
     vegetarian: false,
     openLate: false,
-    lat: 24.1492,
-    lng: 120.6851,
-    mustOrder: "Original giant chicken cutlet",
+    lat: 24.149027,
+    lng: 120.684818,
+    image: "/images/fried-chicken.jpg",
+    mustOrder: "Giant fried chicken cutlet",
     description:
       "A plate-sized fried chicken cutlet, crunchy outside and juicy inside. Eat it hot while strolling.",
   },
   {
+    // Price: NT$45 for the standard bowl (blog from July 2024; a 2020 blog said NT$40).
     name: "一中豐仁冰",
-    englishName: "Pineapple & Red Bean Shaved Ice",
+    englishName: "Fengren Sour Plum Shaved Ice",
     market: "Yizhong Street",
     category: "Desserts",
-    priceNum: 55,
-    hours: "10:00–22:30",
+    priceNum: 45,
+    hours: "12:00–22:00, closed Tue",
     vegetarian: true,
     openLate: false,
-    lat: 24.1485,
-    lng: 120.6844,
-    mustOrder: "Pineapple & red bean shaved ice",
+    lat: 24.148926,
+    lng: 120.686612,
+    image: "/images/shaved-ice.jpg",
+    mustOrder: "Fengren ice: sour plum ice, honey beans and milk ice cream",
     description:
-      "Fluffy shaved ice topped with sweet red beans and tangy pineapple, perfect after something fried.",
+      "A Taichung classic for about 70 years: shaved ice with sour plum syrup, sweet honey beans and scoops of milk ice cream.",
   },
   {
-    name: "老虎堂黑糖波霸厚鮮奶",
-    englishName: "Brown Sugar Boba Milk",
+    // Replaces the old stall 3 (Tiger Sugar), whose Yizhong Street branch is
+    // permanently closed on Google Maps. Real shop: 一中鳳梅冰, No. 83-1 Yizhong St.
+    // Hours and pin: Google Maps. Price: NT$40 for a large pearl or grass-jelly
+    // milk tea (the newest article I found, about 4 months old; older articles said
+    // NT$25, a long-running special).
+    name: "一中鳳梅冰",
+    englishName: "Fengmei Ice Pearl Milk Tea",
     market: "Yizhong Street",
     category: "Drinks",
-    priceNum: 65,
-    hours: "11:00–22:30",
+    priceNum: 40,
+    hours: "09:00–22:30",
     vegetarian: true,
     openLate: false,
-    lat: 24.1497,
-    lng: 120.6855,
-    mustOrder: "Brown sugar boba fresh milk",
+    lat: 24.14931,
+    lng: 120.684907,
+    image: "/images/boba-milk.jpg",
+    mustOrder: "Pearl milk tea or grass-jelly milk tea, large cup",
     description:
-      "Chewy tapioca pearls simmered in brown sugar, poured over cold fresh milk with tiger-stripe syrup.",
+      "A small old-style drink stall on Yizhong Street, known for cheap milk teas with pearls or grass jelly, served in retro flower-patterned cups.",
   },
   {
-    name: "一中深夜炭烤豆干與甜不辣",
-    englishName: "Midnight Charcoal Grilled Tofu & Tempura",
+    // Replaces the old stall 4, which was not a real shop. Real shop: 鍋湯滙24H
+    // (台中一中), No. 30 Yucai N Rd, about 450 m north of the middle of Yizhong
+    // Street. Open 24 hours (Google Maps). Price: NT$170 for the original pork hot
+    // pot (recent Uber Eats menu; a 2024 review said NT$160). The self-serve bar
+    // is included in the price.
+    name: "鍋湯滙24H(台中一中)",
+    englishName: "Guo Tang Hui 24H Pork Hot Pot",
     market: "Yizhong Street",
     category: "Late-Night",
-    priceNum: 80,
-    hours: "18:00–01:30",
-    vegetarian: true,
+    priceNum: 170,
+    hours: "Open 24 hours",
+    vegetarian: false,
     openLate: true,
-    lat: 24.1476,
-    lng: 120.686,
-    mustOrder: "Charcoal-grilled dried tofu",
+    lat: 24.152217,
+    lng: 120.687227,
+    image: "/images/hot-pot.jpg",
+    mustOrder: "Original pork hot pot, with the free self-serve bar",
     description:
-      "Skewers of tofu and fried fish tempura grilled over charcoal and brushed with sweet-savoury sauce, open until the small hours.",
+      "A single-person hot pot restaurant that never closes, just north of Yizhong Street. Every pot comes with an all-you-can-eat bar of noodles, rice, drinks, ice cream and popcorn.",
   },
   {
-    // Real shop: 鉄板伍味 一中店, 一中街25-3號. The NT$195 price is the
-    // spicy-sauce pork cutlet set from the blog post (sets are under NT$200).
-    name: "鉄板伍味 一中店",
-    englishName: "Teppan Wu-Wei Iron-Plate Set Meals",
+    // Replaces the old stall 5 (鉄板伍味), which Google Maps shows as permanently
+    // closed. Real shop: ADD coffee (艾得咖啡) 一中總店, No. 81-1 Taiping Rd.
+    // Hours and pin: Google Maps. Price: NT$60 for a large Double-Q milk tea
+    // (blog from 2022, the oldest source here, so it may have gone up).
+    name: "艾得咖啡 一中總店",
+    englishName: "ADD Coffee Double-Q Milk Tea",
     market: "Yizhong Street",
-    category: "Snacks",
-    priceNum: 195,
-    hours: "11:00–21:30",
-    vegetarian: false,
+    category: "Drinks",
+    priceNum: 60,
+    hours: "10:00–22:10 (Fri & Sat until 22:40)",
+    vegetarian: true,
     openLate: false,
-    lat: 24.1483,
-    lng: 120.6848,
-    mustOrder: "Spicy-sauce pork cutlet set (iron-plate noodles, free refills)",
+    lat: 24.148015,
+    lng: 120.683949,
+    image: "/images/milk-tea.jpg",
+    mustOrder: "Double-Q milk tea (tapioca pearls and jelly), large",
     description:
-      "A sit-down iron-plate restaurant with night-market prices: a full set with noodles, soup and drinks for under NT$200.",
+      "A Yizhong Street drink shop that has been going for over ten years, known for its Double-Q milk tea with chewy tapioca pearls and jelly.",
   },
 
   // ---- Fengjia Night Market ----
   {
+    // Price: NT$50 for the egg crepe (Fengjia food guide dated 2026-11-17).
     name: "明倫蛋餅",
-    englishName: "Sweet Scallion Egg Crepe",
+    englishName: "Minglun Egg Crepe",
     market: "Fengjia Night Market",
     category: "Snacks",
     priceNum: 50,
-    hours: "15:00–01:00",
+    hours: "Mon–Fri 16:00–00:00, Sat 11:30–00:30, Sun 11:30–00:00",
     vegetarian: true,
     openLate: true,
-    lat: 24.1782,
-    lng: 120.6452,
-    mustOrder: "Scallion egg crepe with sweet sauce",
+    lat: 24.176004,
+    lng: 120.645287,
+    image: "/images/egg-crepe.jpg",
+    mustOrder: "Egg crepe with the house sweet-and-spicy sauce",
     description:
-      "A thin, crispy-edged egg crepe folded around scallions and brushed with sweet sauce.",
+      "The stall sells one thing, a pan-fried egg crepe made to order, finished with your choice of sauce.",
   },
   {
+    // The Fengjia flagship (逢甲總店), No. 13 Wenhua Rd.
+    // Price: NT$60 for 6 pieces (Fengjia food guide dated 2026-11-17).
     name: "日船章魚小丸子",
-    englishName: "Crispy Takoyaki",
+    englishName: "Ri Chuan Takoyaki",
     market: "Fengjia Night Market",
     category: "Snacks",
     priceNum: 60,
-    hours: "15:30–00:30",
+    hours: "15:45–00:00 (Fri to 00:30, Sat 15:15–00:30, Sun from 15:15)",
     vegetarian: false,
     openLate: true,
-    lat: 24.1778,
-    lng: 120.6459,
-    mustOrder: "Octopus takoyaki with bonito flakes",
+    lat: 24.175887,
+    lng: 120.645345,
+    image: "/images/takoyaki.jpg",
+    mustOrder: "Takoyaki, 6 pieces",
     description:
-      "Crisp on the outside and molten inside, topped with mayo, sauce and dancing bonito flakes.",
+      "The flagship of a Taichung takoyaki chain: crisp outside, soft inside, topped with sauce, mayo and bonito flakes.",
   },
   {
-    name: "逢甲地瓜球",
-    englishName: "Golden Crispy Sweet Potato Balls",
+    // The Fengjia stall opposite No. 81 Wenhua Rd (shown as "Feng Chia sweet
+    // potato ball" on Google Maps). There is a second 溫家 branch in Longjing
+    // District, which is NOT this one. Price: NT$50 for 10 balls (Fengjia food
+    // guide dated 2026-11-17); plum powder costs NT$10 extra.
+    name: "溫家地瓜球",
+    englishName: "Wen Family Sweet Potato Balls",
     market: "Fengjia Night Market",
     category: "Desserts",
-    priceNum: 40,
-    hours: "17:00–00:30",
+    priceNum: 50,
+    hours: "Mon–Thu 16:30–00:30, Fri 16:30–01:30, Sat 15:30–01:30, Sun 15:30–00:30",
     vegetarian: true,
     openLate: true,
-    lat: 24.1765,
-    lng: 120.6451,
-    mustOrder: "Bag of sweet potato balls",
+    lat: 24.178006,
+    lng: 120.646608,
+    image: "/images/sweet-potato-balls.jpg",
+    mustOrder: "Small portion of 10 sweet potato balls",
     description:
-      "Hollow, golden sweet-potato balls fried to order, lightly sweet with a chewy centre.",
+      "A long-running Fengjia stall that fries chewy sweet potato balls to order, often with a queue.",
   },
   {
+    // Price: NT$75 (Fengjia food guide dated 2026-11-17).
     name: "官芝霖大腸包小腸",
-    englishName: "Taiwanese Sausage with Sticky Rice",
+    englishName: "Guan Zhilin Sausage in Sticky Rice",
     market: "Fengjia Night Market",
     category: "Late-Night",
     priceNum: 75,
-    hours: "12:00–01:00",
+    hours: "12:00–00:00 (Sat until 01:00)",
     vegetarian: false,
     openLate: true,
-    lat: 24.1774,
-    lng: 120.6456,
-    mustOrder: "Grilled sausage in a sticky-rice 'bun'",
+    lat: 24.179006,
+    lng: 120.645625,
+    image: "/images/sausage.jpg",
+    mustOrder: "Grilled sausage in a sticky-rice sausage, garlic flavour",
     description:
-      "A grilled pork sausage tucked inside a sticky-rice sausage, loaded with pickles, peanut powder and garlic.",
+      "A grilled pork sausage tucked inside a sticky-rice sausage, with pickled radish omelette, pickled greens and cucumber.",
   },
   {
     // Real shop: 小時厚牛排 逢甲店, 河南路二段241之5號. Steak plates run
-    // NT$190-400, plus a shared salad-bar fee (about NT$130 per adult).
+    // NT$190-350 (blog and news articles from 2024-2025), plus a shared salad-bar
+    // fee (about NT$130 per adult). Hours: Google Maps.
     name: "小時厚牛排 逢甲店",
     englishName: "Xiaoshi Thick Steak with Salad Bar",
     market: "Fengjia Night Market",
@@ -217,50 +247,54 @@ const seedStalls = [
     hours: "11:00–23:00",
     vegetarian: false,
     openLate: false,
-    lat: 24.1751,
-    lng: 120.6492,
+    lat: 24.174517,
+    lng: 120.648607,
+    image: "/images/steak.jpg",
     mustOrder: "Entry-level steak plate with the all-you-can-eat salad bar",
     description:
       "A budget sit-down steakhouse near Fengjia. Plates start at NT$190, and a shared fee of about NT$130 adds the self-serve bar with free noodle refills.",
   },
   {
     // Real shop: 一心素食臭豆腐, 福星路461巷2號. It sells only stinky tofu,
-    // vegetarian noodle soup and kimchi, and is closed on Mondays.
+    // vegetarian noodle soup and kimchi. Price: NT$70 (Fengjia food guide dated
+    // 2026-11-17).
     name: "一心素食臭豆腐",
     englishName: "Yixin Vegetarian Stinky Tofu",
     market: "Fengjia Night Market",
     category: "Snacks",
     priceNum: 70,
-    hours: "16:00–23:00 (Sat to 00:00, closed Mon)",
+    hours: "Tue–Thu & Sun 16:00–23:00, Fri & Sat 16:00–00:00, closed Mon",
     vegetarian: true,
     openLate: false,
-    lat: 24.1763,
-    lng: 120.6462,
+    lat: 24.177829,
+    lng: 120.64528,
+    image: "/images/stinky-tofu.jpg",
     mustOrder: "Stinky tofu with a bowl of vegetarian vermicelli soup",
     description:
       "A long-running Fengjia queue favourite that serves only fried stinky tofu, vegetarian vermicelli and pickled cabbage.",
   },
 ];
 
-// Adds the fields that every stall shares, so the list above stays readable.
-function buildStallDocument(stall) {
-  return {
-    ...stall,
-    priceDisplay: "NT$" + stall.priceNum,
-    image: CATEGORY_IMAGES[stall.category],
-    waitStatus: "No Wait",
-    lastUpdated: new Date().toISOString(),
-  };
+// Fills in the fields that are the same for every stall (or can be worked out
+// from other fields), so the list above only contains what is different.
+function addDefaultFields(stall) {
+  stall.priceDisplay = "NT$" + stall.priceNum;
+  stall.waitStatus = "No Wait";
+  stall.lastUpdated = new Date().toISOString();
 }
 
 // Only seeds when the database is empty, so restarting never duplicates stalls.
 async function seedIfEmpty() {
-  const howManyStalls = await stallsDb.countAsync({});
-  if (howManyStalls > 0) {
-    console.log("Stalls database already has " + howManyStalls + " stalls, skipping seed.");
+  const stallCount = await stallsDb.countAsync({});
+  if (stallCount > 0) {
+    console.log("Stalls database already has " + stallCount + " stalls, skipping seed.");
     return;
   }
-  await stallsDb.insertAsync(seedStalls.map(buildStallDocument));
+
+  for (const stall of seedStalls) {
+    addDefaultFields(stall);
+  }
+  await stallsDb.insertAsync(seedStalls);
   console.log("Stalls database was empty, seeded " + seedStalls.length + " stalls.");
 }
 
@@ -292,16 +326,36 @@ function buildPassportResponse(username, stampedStallIds) {
   };
 }
 
+// A visitor who has never stamped anything has no passport in the database
+// yet, so "no passport" simply means "no stamps".
+async function getStampedStallIds(username) {
+  const passport = await passportsDb.findOneAsync({ username: username });
+  if (passport) {
+    return passport.stampedStallIds;
+  }
+  return [];
+}
+
+// Stamping a stall that is already stamped removes the stamp (and vice versa).
+// Returns a NEW array instead of changing the old one.
+function toggleStamp(stampedStallIds, stallId) {
+  if (stampedStallIds.includes(stallId)) {
+    return stampedStallIds.filter((id) => id !== stallId);
+  }
+  return stampedStallIds.concat(stallId);
+}
+
 // ---------------------------------------------------------------------------
 // Express app and middleware
 // ---------------------------------------------------------------------------
 
 const app = express();
 
-// Reads a JSON request body into req.body.
+// So routes can read req.body when the Vue app sends JSON.
 app.use(express.json());
 
-// Serves the frontend files (index.html, css, js, images) from ./public.
+// Lets the browser load index.html, css, js and images straight from ./public,
+// so the frontend and the API are served by the same server (and same address).
 app.use(express.static("public"));
 
 // ---------------------------------------------------------------------------
@@ -309,7 +363,8 @@ app.use(express.static("public"));
 // ---------------------------------------------------------------------------
 
 // GET /api/stalls: every stall as a JSON array.
-// Sorted so the order is the same on every request (NeDB gives no guarantee).
+// Sorted by market, then name, so the directory is grouped by market and the
+// order is the same on every request (NeDB gives no order guarantee).
 app.get("/api/stalls", async (req, res) => {
   const stalls = await stallsDb.findAsync({}).sort({ market: 1, name: 1 });
   res.json(stalls);
@@ -319,7 +374,11 @@ app.get("/api/stalls", async (req, res) => {
 // Visitors report how long the line is. We validate the status first (400),
 // then check the stall exists (404), then save and return the updated stall.
 app.post("/api/stalls/:id/queue", async (req, res) => {
-  const waitStatus = req.body ? req.body.waitStatus : undefined;
+  // Express 5 leaves req.body undefined when the request sent no JSON at all,
+  // so fall back to an empty object. Then a missing waitStatus becomes a clean
+  // 400 error instead of a crash.
+  const body = req.body || {};
+  const waitStatus = body.waitStatus;
 
   if (!VALID_WAIT_STATUSES.includes(waitStatus)) {
     return res.status(400).json({
@@ -347,13 +406,10 @@ app.post("/api/stalls/:id/queue", async (req, res) => {
 app.get("/api/passport/:username", async (req, res) => {
   const username = cleanUsername(req.params.username);
   if (!username) {
-    return res.status(400).json({
-      error: "username must be 1-" + MAX_USERNAME_LENGTH + " characters",
-    });
+    return res.status(400).json({ error: USERNAME_ERROR });
   }
 
-  const passport = await passportsDb.findOneAsync({ username: username });
-  const stampedStallIds = passport ? passport.stampedStallIds : [];
+  const stampedStallIds = await getStampedStallIds(username);
   res.json(buildPassportResponse(username, stampedStallIds));
 });
 
@@ -364,9 +420,7 @@ app.post("/api/passport/stamp", async (req, res) => {
 
   const username = cleanUsername(body.username);
   if (!username) {
-    return res.status(400).json({
-      error: "username must be 1-" + MAX_USERNAME_LENGTH + " characters",
-    });
+    return res.status(400).json({ error: USERNAME_ERROR });
   }
 
   // stallId must be a string for the same reason as the username check above.
@@ -378,15 +432,8 @@ app.post("/api/passport/stamp", async (req, res) => {
     return res.status(404).json({ error: "Stall not found" });
   }
 
-  const passport = await passportsDb.findOneAsync({ username: username });
-  const oldIds = passport ? passport.stampedStallIds : [];
-
-  let newIds;
-  if (oldIds.includes(stall._id)) {
-    newIds = oldIds.filter((id) => id !== stall._id); // un-stamp
-  } else {
-    newIds = [...oldIds, stall._id]; // stamp
-  }
+  const oldIds = await getStampedStallIds(username);
+  const newIds = toggleStamp(oldIds, stall._id);
 
   // upsert: true creates the passport on the first stamp, otherwise updates it.
   await passportsDb.updateAsync(
@@ -395,11 +442,6 @@ app.post("/api/passport/stamp", async (req, res) => {
     { upsert: true }
   );
   res.json(buildPassportResponse(username, newIds));
-});
-
-// Any other /api/... URL: answer with JSON instead of Express's HTML 404 page.
-app.use("/api", (req, res) => {
-  res.status(404).json({ error: "API route not found" });
 });
 
 // ---------------------------------------------------------------------------
@@ -420,13 +462,22 @@ app.use((err, req, res, next) => {
 // ---------------------------------------------------------------------------
 
 // Seed first, then listen, so the very first request already sees the stalls.
-seedIfEmpty()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log("Server running on http://localhost:" + PORT);
-    });
-  })
-  .catch((err) => {
-    console.error("Could not start the server:", err);
-    process.exit(1);
+// If seeding fails, Node prints the error and stops, which is what we want:
+// a server with no stalls would be useless.
+async function startServer() {
+  await seedIfEmpty();
+  // Express 5 gives this callback an error when the server could not start.
+  // The most common reason is that the port is taken because an older copy of
+  // this server is still running. Without this check we would print "Server
+  // running" even though the old copy (maybe with old code) is the one answering.
+  app.listen(PORT, (error) => {
+    if (error) {
+      console.error("Could not start the server on port " + PORT + ": " + error.message);
+      console.error("An older copy of the server is probably still running. Stop it first (Ctrl+C in its terminal), then start again.");
+      process.exit(1);
+    }
+    console.log("Server running on http://localhost:" + PORT);
   });
+}
+
+startServer();

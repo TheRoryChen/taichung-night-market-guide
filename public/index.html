@@ -4,15 +4,17 @@
   The single page of the site. It loads every library from a CDN (with exact
   pinned versions), then our own scripts, and contains the page structure:
   navbar, hero, story, map, stall directory and foodie passport.
-  In Phase 2 the map, directory and passport sections are empty skeletons;
-  later phases fill them in.
 -->
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>台中夜市美食地圖 | Taichung Night-Market Food Guide</title>
-  <meta name="description" content="A food guide to Taichung's Yizhong Street and Fengjia Night Market, with a live map, queue reports and a foodie passport.">
+  <title>Taichung Night-Market Food Guide</title>
+
+  <!-- The tab icon is an emoji drawn inside a tiny inline SVG, so there is no
+       file to load. Without this line the browser asks for /favicon.ico and
+       gets a 404 error. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏮%3C/text%3E%3C/svg%3E">
 
   <!-- Libraries (exact versions, never "latest") -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
@@ -26,7 +28,7 @@
   <!-- ============ Navbar (collapses into a menu button below 768px) ============ -->
   <nav class="navbar navbar-expand-md navbar-dark navbar-midnight sticky-top">
     <div class="container">
-      <a class="navbar-brand" href="#home">🏮 台中夜市</a>
+      <a class="navbar-brand" href="#home">🏮 Taichung Night Market</a>
       <button class="navbar-toggler" type="button"
               data-bs-toggle="collapse" data-bs-target="#main-nav"
               aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +36,10 @@
       </button>
       <div class="collapse navbar-collapse" id="main-nav">
         <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="#home">首頁 Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="#map">美食地圖 Food Map</a></li>
-          <li class="nav-item"><a class="nav-link" href="#directory">攤位名錄 Stall Directory</a></li>
-          <li class="nav-item"><a class="nav-link" href="#passport">美食護照 Foodie Passport</a></li>
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#map">Food Map</a></li>
+          <li class="nav-item"><a class="nav-link" href="#directory">Stall Directory</a></li>
+          <li class="nav-item"><a class="nav-link" href="#passport">Foodie Passport</a></li>
         </ul>
       </div>
     </div>
@@ -46,61 +48,58 @@
   <main>
 
     <!-- ============ Hero ============ -->
-    <!-- The hero-layer elements are only decoration. Phase 6 (GSAP) will move
-         them at different speeds while scrolling to create the parallax effect. -->
+    <!-- The hero-layer elements are only decoration. GSAP moves them at
+         different speeds while scrolling to create the parallax effect. -->
     <header class="hero" id="home">
-      <div class="hero-layer hero-orb hero-orb-amber" data-speed="0.2"></div>
-      <div class="hero-layer hero-orb hero-orb-chili" data-speed="0.4"></div>
-      <div class="hero-layer hero-orb hero-orb-small" data-speed="0.3"></div>
-      <div class="hero-layer hero-shape-ring" data-speed="0.5"></div>
-      <div class="hero-layer hero-shape-lantern" data-speed="0.6"></div>
+      <div class="hero-layer hero-orb hero-orb-amber"></div>
+      <div class="hero-layer hero-orb hero-orb-chili"></div>
+      <div class="hero-layer hero-orb hero-orb-small"></div>
+      <div class="hero-layer hero-shape-ring"></div>
+      <div class="hero-layer hero-shape-lantern"></div>
 
       <div class="container hero-content py-5">
         <p class="text-uppercase accent fw-semibold mb-2">Taichung · Taiwan</p>
-        <h1 class="mb-3">台中夜市<span class="accent">美食地圖</span></h1>
+        <h1 class="mb-3">Taichung <span class="accent">Night-Market</span> Food Guide</h1>
         <p class="lead mb-4">
-          Taichung Night-Market &amp; Hidden Gems Food Guide.
+          Hidden gems and street-food favourites.
           Find what to eat on Yizhong Street and at Fengjia Night Market,
           check how long the line is, and collect stamps in your own foodie passport.
         </p>
         <div class="d-grid d-sm-flex gap-3">
-          <a class="btn btn-amber btn-lg" href="#directory">看攤位 Browse Stalls</a>
-          <a class="btn btn-outline-amber btn-lg" href="#map">看地圖 Open the Map</a>
+          <a class="btn btn-amber btn-lg" href="#directory">Browse Stalls</a>
+          <a class="btn btn-outline-amber btn-lg" href="#map">Open the Map</a>
         </div>
       </div>
     </header>
 
-    <!-- ============ Story cards (static; Phase 6 adds scroll reveals) ============ -->
+    <!-- ============ Story cards (plain HTML; animations.js fades them in on scroll) ============ -->
     <section class="section-padding" id="story">
       <div class="container">
-        <h2 class="section-title text-center mb-5">
-          夜市故事
-          <span class="subtitle-en">The Night-Market Story</span>
-        </h2>
+        <h2 class="section-title text-center mb-5">The Night-Market Story</h2>
         <div class="row g-4">
           <div class="col-12 col-md-4">
-            <div class="card story-card h-100 story-reveal">
+            <div class="card story-card h-100">
               <div class="card-body">
                 <div class="story-icon">🍗</div>
-                <h3 class="h5 mt-2">一中街 Yizhong Street</h3>
+                <h3 class="h5 mt-2">Yizhong Street</h3>
                 <p class="mb-0">A student favourite near the university campuses, packed with fried chicken, bubble tea and shaved ice.</p>
               </div>
             </div>
           </div>
           <div class="col-12 col-md-4">
-            <div class="card story-card h-100 story-reveal">
+            <div class="card story-card h-100">
               <div class="card-body">
                 <div class="story-icon">🏮</div>
-                <h3 class="h5 mt-2">逢甲夜市 Fengjia</h3>
+                <h3 class="h5 mt-2">Fengjia Night Market</h3>
                 <p class="mb-0">One of Taiwan's biggest night markets, famous for inventive snacks that keep the crowds up past midnight.</p>
               </div>
             </div>
           </div>
           <div class="col-12 col-md-4">
-            <div class="card story-card h-100 story-reveal">
+            <div class="card story-card h-100">
               <div class="card-body">
                 <div class="story-icon">🌙</div>
-                <h3 class="h5 mt-2">深夜美食 Late-Night Bites</h3>
+                <h3 class="h5 mt-2">Late-Night Bites</h3>
                 <p class="mb-0">Charcoal grills and sticky-rice sausages that stay open into the small hours, for the true night owls.</p>
               </div>
             </div>
@@ -109,49 +108,303 @@
       </div>
     </section>
 
-    <!-- ============ Food map (filled in Phase 4 by js/map.js) ============ -->
+    <!-- ============ Food map (built by js/map.js) ============ -->
     <section class="section-padding section-dark" id="map">
       <div class="container">
-        <h2 class="section-title text-center mb-4">
-          美食地圖
-          <span class="subtitle-en">Food Map</span>
-        </h2>
-        <!-- Phase 4 adds the quick-jump buttons here. Leaflet draws into #food-map. -->
+        <h2 class="section-title text-center mb-4">Food Map</h2>
+        <!-- Quick-jump buttons. map.js (connectJumpButtons) finds them by id. -->
+        <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+          <button type="button" class="btn btn-outline-amber" id="jump-all">All Taichung</button>
+          <button type="button" class="btn btn-outline-amber" id="jump-yizhong">Yizhong Street</button>
+          <button type="button" class="btn btn-outline-amber" id="jump-fengjia">Fengjia Night Market</button>
+        </div>
+
+        <!-- Leaflet draws the map into this empty box (map.js, createMap). -->
         <div id="food-map"></div>
-        <p class="phase-note mt-3 mb-0">Map coming in Phase 4.</p>
+
+        <!-- Key for the marker colours (same colours as in style.css) -->
+        <p class="d-flex flex-wrap justify-content-center gap-3 mt-3 mb-0 small">
+          <span><span class="legend-dot marker-snacks"></span>Snacks</span>
+          <span><span class="legend-dot marker-drinks"></span>Drinks</span>
+          <span><span class="legend-dot marker-desserts"></span>Desserts</span>
+          <span><span class="legend-dot marker-late-night"></span>Late-Night</span>
+        </p>
       </div>
     </section>
 
     <!-- ============ Vue app: directory + passport share one set of data ============ -->
-    <!-- Phase 3 will mount the Vue app on #app. Both sections sit inside it
+    <!-- app.js mounts the Vue app on #app. Both sections sit inside it
          because the stamp buttons in the directory and the stamp grid in the
-         passport use the same stalls and the same passport data. -->
-    <div id="app">
+         passport use the same stalls and the same passport data.
+         v-cloak hides the raw {{ ... }} text until Vue has taken over (see style.css). -->
+    <div id="app" v-cloak>
 
-      <!-- ============ Stall directory (Phase 3) ============ -->
+      <!-- ============ Late-Night Picks: a carousel you scroll sideways ============ -->
+      <!-- The carousel is plain CSS: a row of cards (flex) that scrolls sideways
+           (overflow-x) and snaps to each card (scroll-snap). See .carousel-row in
+           style.css. Only shown once the stalls have loaded and at least one is
+           open past midnight. -->
+      <section class="section-padding bg-white" id="late-night" v-if="lateNightStalls.length > 0">
+        <div class="container">
+          <h2 class="section-title text-center mb-2">Late-Night Picks</h2>
+          <p class="text-center mb-3">
+            Still hungry after midnight? These stalls stay open late. Swipe, scroll or use the arrows.
+          </p>
+
+          <div class="d-flex justify-content-end gap-2 mb-2">
+            <button type="button" class="btn btn-outline-dark fs-3 lh-1 px-3" aria-label="Scroll left"
+                    @click="scrollLateNightRow(-1)">&#8249;</button>
+            <button type="button" class="btn btn-outline-dark fs-3 lh-1 px-3" aria-label="Scroll right"
+                    @click="scrollLateNightRow(1)">&#8250;</button>
+          </div>
+
+          <!-- tabindex="0" lets keyboard users focus the row and scroll it with the arrow keys -->
+          <div class="carousel-row" ref="lateNightRow" tabindex="0" role="region"
+               aria-label="Late-night stalls, scroll sideways">
+            <div class="carousel-item-box" v-for="stall in lateNightStalls" :key="stall._id">
+              <article class="card stall-card h-100">
+                <img :src="stall.image" :alt="stall.englishName" class="card-img-top stall-image">
+                <div class="card-body d-flex flex-column">
+                  <h3 class="h6 mb-1">{{ stall.englishName }}</h3>
+                  <p class="small text-muted mb-1">🕒 {{ stall.hours }} · {{ stall.priceDisplay }}</p>
+                  <a class="maps-link" :href="googleMapsUrl(stall)" target="_blank" rel="noopener">
+                    📍 Open in Google Maps
+                  </a>
+                  <p class="mb-3">
+                    <span class="wait-pill" :data-wait="stall.waitStatus">{{ stall.waitStatus }}</span>
+                  </p>
+                  <button type="button" class="btn btn-outline-dark mt-auto" @click="locateOnMap(stall)">
+                    Locate on Map
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Stall directory ============ -->
       <section class="section-padding" id="directory">
         <div class="container">
-          <h2 class="section-title text-center mb-4">
-            攤位名錄
-            <span class="subtitle-en">Stall Directory</span>
-          </h2>
-          <p class="phase-note">Stall directory, filters and queue reporter coming in Phase 3.</p>
-          <p class="sample-data-note text-center mt-3 mb-0">
+          <h2 class="section-title text-center mb-4">Stall Directory</h2>
+
+          <!-- Filters. Each one is tied to a value in app.js with v-model or @click. -->
+          <div class="filter-panel mb-4">
+            <!-- The search also matches the Chinese name, which is stored but not shown. -->
+            <input type="search" class="form-control form-control-lg mb-3"
+                   placeholder="Search by name (English or Chinese)"
+                   aria-label="Search stalls" v-model.trim="searchText">
+
+            <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by market">
+              <button v-for="market in marketTabs" :key="market" type="button"
+                      class="btn filter-btn" :class="{ active: selectedMarket === market }"
+                      :aria-pressed="selectedMarket === market"
+                      @click="selectedMarket = market">
+                {{ market }}
+              </button>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by category">
+              <button v-for="category in categoryPills" :key="category" type="button"
+                      class="btn filter-btn" :class="{ active: selectedCategory === category }"
+                      :aria-pressed="selectedCategory === category"
+                      @click="selectedCategory = category">
+                {{ category }}
+              </button>
+            </div>
+
+            <div class="d-flex flex-wrap gap-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="filter-budget" v-model="budgetOnly">
+                <label class="form-check-label" for="filter-budget">Budget (NT${{ budgetLimit }} or less)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="filter-vegetarian" v-model="vegetarianOnly">
+                <label class="form-check-label" for="filter-vegetarian">Vegetarian-Friendly</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="filter-late" v-model="openLateOnly">
+                <label class="form-check-label" for="filter-late">Open Past Midnight</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Only one of these four blocks is shown, depending on the state. -->
+          <div v-if="isLoading" class="text-center py-5">
+            <div class="spinner-border text-warning" role="status"></div>
+            <p class="mt-3 mb-0">Loading stalls…</p>
+          </div>
+
+          <div v-else-if="loadError && stalls.length === 0" class="alert alert-danger text-center">
+            <p class="mb-2">Oops! We could not load the stalls. Please check your connection.</p>
+            <button type="button" class="btn btn-amber" @click="loadStalls">Try again</button>
+          </div>
+
+          <p v-else-if="filteredStalls.length === 0" class="text-center py-5 mb-0">
+            No stalls match your filters. Try switching some of them off.
+          </p>
+
+          <!-- One card per stall. The :key lets Vue match each card to its stall
+               when the list changes, so cards are reused instead of rebuilt. -->
+          <div v-else class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            <div class="col" v-for="stall in filteredStalls" :key="stall._id">
+              <article class="card stall-card h-100">
+                <img :src="stall.image" :alt="stall.englishName" class="card-img-top stall-image">
+                <div class="card-body d-flex flex-column">
+                  <div class="d-flex flex-wrap gap-1 mb-2">
+                    <span class="badge badge-market">{{ stall.market }}</span>
+                    <span class="badge badge-category">{{ stall.category }}</span>
+                  </div>
+
+                  <h3 class="h5 mb-2">{{ stall.englishName }}</h3>
+
+                  <p class="mb-2">
+                    <span class="wait-pill" :data-wait="stall.waitStatus">{{ stall.waitStatus }}</span>
+                    <small class="ms-2 text-muted">Updated {{ timeAgo(stall.lastUpdated) }}</small>
+                  </p>
+
+                  <p class="mb-2">
+                    <span class="badge badge-must-order">Must order</span>
+                    {{ stall.mustOrder }}
+                  </p>
+                  <p class="mb-1"><strong>{{ stall.priceDisplay }}</strong></p>
+                  <p class="mb-1">🕒 {{ stall.hours }}</p>
+                  <!-- Only a link: opens Google Maps in a new tab. No Google code is loaded. -->
+                  <a class="maps-link" :href="googleMapsUrl(stall)" target="_blank" rel="noopener">
+                    📍 Open in Google Maps
+                  </a>
+
+                  <div class="d-grid gap-2 mt-auto">
+                    <!-- Scrolls up to the map and opens this stall's popup -->
+                    <button type="button" class="btn btn-outline-dark" @click="locateOnMap(stall)">
+                      Locate on Map
+                    </button>
+
+                    <!-- Adds this stall to your passport, or removes it if already stamped -->
+                    <button type="button" class="btn"
+                            :class="isStamped(stall._id) ? 'btn-dark' : 'btn-outline-dark'"
+                            :aria-pressed="isStamped(stall._id)"
+                            @click="stampStall(stall)">
+                      {{ stampButtonLabel(stall._id) }}
+                    </button>
+
+                    <!-- Bootstrap's dropdown opens the list of wait options.
+                         Clicking one calls reportWait with that stall and status. -->
+                    <div class="dropdown">
+                      <button type="button" class="btn btn-amber w-100 dropdown-toggle"
+                              data-bs-toggle="dropdown" aria-expanded="false">
+                        Report Wait Time
+                      </button>
+                      <ul class="dropdown-menu w-100">
+                        <li v-for="status in waitOptions" :key="status">
+                          <button type="button" class="dropdown-item py-2"
+                                  @click="reportWait(stall, status)">
+                            {{ status }}
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <p class="sample-data-note text-center mt-4 mb-0">
             Sample data, may not reflect current hours or prices.
           </p>
         </div>
       </section>
 
-      <!-- ============ Foodie passport (Phase 5) ============ -->
+      <!-- ============ Foodie passport ============ -->
       <section class="section-padding section-dark" id="passport">
         <div class="container">
-          <h2 class="section-title text-center mb-4">
-            美食護照
-            <span class="subtitle-en">Foodie Passport</span>
-          </h2>
-          <p class="phase-note">Foodie passport coming in Phase 5.</p>
+          <h2 class="section-title text-center mb-4">Foodie Passport</h2>
+
+          <!-- How the ranks work. This is plain, unchanging HTML on purpose:
+               animations.js fades these in on scroll, and GSAP is only allowed to
+               animate elements that Vue never redraws. -->
+          <p class="text-center mb-3">Collect a stamp from every stall you try and climb the ranks:</p>
+          <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
+            <div class="col">
+              <div class="rank-step">
+                <span class="badge rank-badge fs-6">Night-Market Rookie</span>
+                <p class="small mb-0 mt-2">Just getting started</p>
+              </div>
+            </div>
+            <div class="col">
+              <div class="rank-step">
+                <span class="badge rank-badge fs-6">Taichung Foodie</span>
+                <p class="small mb-0 mt-2">More than a third of the stalls</p>
+              </div>
+            </div>
+            <div class="col">
+              <div class="rank-step">
+                <span class="badge rank-badge fs-6">Midnight Legend</span>
+                <p class="small mb-0 mt-2">More than two thirds of the stalls</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nickname form. @submit.prevent stops the browser reloading the page
+               and calls openPassport instead (works for the button and the Enter key). -->
+          <div class="row justify-content-center mb-4">
+            <div class="col-12 col-md-8 col-lg-6">
+              <form class="d-flex gap-2" @submit.prevent="openPassport">
+                <input type="text" class="form-control form-control-lg" maxlength="20"
+                       placeholder="Your nickname" aria-label="Your nickname"
+                       v-model="nicknameInput">
+                <button type="submit" class="btn btn-amber btn-lg">Open Passport</button>
+              </form>
+              <p class="small text-center opacity-75 mt-2 mb-0">
+                There is no password: anyone can use any nickname, so pick one that is yours.
+              </p>
+            </div>
+          </div>
+
+          <p v-if="activeUsername === ''" class="text-center mb-0">
+            Type a nickname to start collecting stamps from every stall you try.
+          </p>
+
+          <!-- Shown once a passport is open -->
+          <div v-else>
+            <div class="text-center mb-4">
+              <p class="h4 mb-2">{{ activeUsername }}'s passport</p>
+              <span class="badge rank-badge fs-6 mb-3">{{ rankName }}</span>
+              <p class="mb-2">
+                <strong>{{ points }} points</strong>
+                · {{ stampCount }} of {{ stalls.length }} stamps
+              </p>
+              <div class="progress passport-progress mx-auto" role="progressbar"
+                   aria-label="Stamps collected" :aria-valuenow="progressPercent"
+                   aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" :style="{ width: progressPercent + '%' }">
+                  {{ progressPercent }}%
+                </div>
+              </div>
+            </div>
+
+            <!-- One tile per stall: filled in once stamped -->
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+              <div class="col" v-for="stall in stalls" :key="stall._id">
+                <div class="stamp-tile" :class="{ stamped: isStamped(stall._id) }">
+                  <div class="stamp-mark" aria-hidden="true">{{ isStamped(stall._id) ? '✓' : '' }}</div>
+                  <p class="mb-0 small">{{ stall.englishName }}</p>
+                  <span class="visually-hidden">{{ isStamped(stall._id) ? 'Stamped' : 'Not stamped yet' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
+
+      <!-- Message about the last action (a wait report, a stamp, or an error).
+           Fixed to the bottom of the screen so it is seen wherever the click happened. -->
+      <div v-if="noticeMessage" class="notice alert alert-dismissible mb-0"
+           :class="noticeIsError ? 'alert-danger' : 'alert-success'" role="status">
+        {{ noticeMessage }}
+        <button type="button" class="btn-close" aria-label="Close" @click="clearNotice"></button>
+      </div>
 
     </div>
   </main>
@@ -159,12 +412,30 @@
   <!-- ============ Footer ============ -->
   <footer class="site-footer">
     <div class="container text-center">
-      <p class="mb-1">台中夜市美食地圖 · Taichung Night-Market Food Guide</p>
+      <p class="mb-1">Taichung Night-Market Food Guide</p>
       <p class="mb-0 small">
         University web design project. Map data ©
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.
         See REFERENCES.md for all credits.
       </p>
+      <!-- Photo credits. Some licences (CC BY and CC BY-SA) require the photographer to be named. -->
+      <details class="photo-credits mt-3">
+        <summary>Photo credits</summary>
+        <p class="small mt-2 mb-1">Photos are from Wikimedia Commons. They show the dish, not the shop itself.</p>
+        <ul class="list-unstyled small text-start mx-auto mb-0">
+          <li>Fried chicken cutlet: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:2009-03-21_Jipai_by_Hot-Star_Large_Fried_Chicken.jpg" target="_blank" rel="noopener">2009-03-21 Jipai by Hot-Star Large Fried Chicken.jpg</a>&rdquo; by Banzai Hiroaki, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a></li>
+          <li>Shaved ice: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Shaved_ice_with_condensed_milk_and_red_beans.jpg" target="_blank" rel="noopener">Shaved ice with condensed milk and red beans.jpg</a>&rdquo; by Andy Tsai, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a></li>
+          <li>Boba milk tea: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Classic_bubble_tea.jpg" target="_blank" rel="noopener">Classic bubble tea.jpg</a>&rdquo; by Oqmilteashop, <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener">CC BY-SA 3.0</a></li>
+          <li>Hot pot: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Taiwanese_hot-pot.jpg" target="_blank" rel="noopener">Taiwanese hot-pot.jpg</a>&rdquo; by 御輿大命, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" target="_blank" rel="noopener">CC0</a></li>
+          <li>Pearl milk tea: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Pearl_Milk_Tea_in_Chun_Shui_Tang.jpg" target="_blank" rel="noopener">Pearl Milk Tea in Chun Shui Tang.jpg</a>&rdquo; by Battlesnake1, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" target="_blank" rel="noopener">CC0</a></li>
+          <li>Egg crepe: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Dan_Bing_(Taiwanese_egg_crepe).jpg" target="_blank" rel="noopener">Dan Bing (Taiwanese egg crepe).jpg</a>&rdquo; by Joy, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a></li>
+          <li>Takoyaki: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Takoyaki_dish.jpg" target="_blank" rel="noopener">Takoyaki dish.jpg</a>&rdquo; by sayo ts, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" target="_blank" rel="noopener">CC0</a></li>
+          <li>Sweet potato balls: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:%E5%9C%B0%E7%93%9C%E7%90%83.jpg" target="_blank" rel="noopener">地瓜球.jpg</a>&rdquo; by Ianbu, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
+          <li>Sausage: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Dachang_Bao_Xiaochang_(%E5%A4%A7%E8%85%B8%E5%8C%85%E5%B0%8F%E8%85%B8_Small_Sausage_in_Big_Sausage)_(8446244651).jpg" target="_blank" rel="noopener">Dachang Bao Xiaochang (大腸包小腸 Small Sausage in Big Sausage) (8446244651).jpg</a>&rdquo; by istolethetv, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a></li>
+          <li>Steak: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Taiwanese-Style_Steak.jpg" target="_blank" rel="noopener">Taiwanese-Style Steak.jpg</a>&rdquo; by midnightbreakfastcafe, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a></li>
+          <li>Stinky tofu: &ldquo;<a href="https://commons.wikimedia.org/wiki/File:Stinky_Tofu_in_Daxi.jpg" target="_blank" rel="noopener">Stinky Tofu in Daxi.jpg</a>&rdquo; by Andrewhaimerl, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
+        </ul>
+      </details>
     </div>
   </footer>
 
