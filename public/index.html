@@ -177,7 +177,14 @@
       <!-- The sideways strip of photos (CSS scroll snap). -->
       <div class="filmstrip-wrap">
         <p class="count">{{ filteredSpots.length }} of {{ spots.length }} places</p>
-        <div ref="strip" class="filmstrip">
+        <div class="rail">
+          <button type="button" class="rail-arrow rail-prev" aria-label="Scroll to earlier places" :disabled="stripAtStart" @click="scrollStrip(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+          </button>
+          <button type="button" class="rail-arrow rail-next" aria-label="Scroll to more places" :disabled="stripAtEnd" @click="scrollStrip(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+          </button>
+        <div ref="strip" class="filmstrip" @scroll.passive="checkStrip">
           <button v-for="spot in filteredSpots" :key="spot._id" type="button" class="frame" :data-id="spot._id"
                   :class="{ current: selected && spot._id === selected._id }"
                   :aria-current="selected && spot._id === selected._id" @click="select(spot)">
@@ -186,6 +193,7 @@
             <img v-if="isCollected(spot)" class="frame-stamp" :src="stampImage(spot)" alt="Collected">
             <span class="frame-name"><span :lang="langOf(spot)">{{ spot.localName }}</span><small v-if="spot.localName !== spot.englishName">{{ spot.englishName }}</small></span>
           </button>
+        </div>
         </div>
       </div>
     </section>
@@ -279,7 +287,7 @@
       </div>
 
       <div v-else ref="book" class="book" :style="{ '--wear': wear }">
-        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <div class="book-extra d-flex flex-wrap justify-content-between gap-2 mb-3">
           <div class="d-flex gap-2" role="group" aria-label="Scrapbook sections">
             <button v-for="name in tabs" :key="name" type="button" class="btn btn-jump"
                     :class="{ active: tab === name }" :aria-pressed="tab === name" @click="showTab(name)">{{ name }}</button>
@@ -300,7 +308,7 @@
           </div>
         </div>
 
-        <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+        <div class="book-extra d-flex justify-content-center align-items-center gap-3 mt-3">
           <button type="button" class="btn btn-jump" aria-label="Previous page" :disabled="view === 0" @click="turnPage(-1)">‹</button>
           <span class="where" aria-live="polite">{{ view + 1 }} of {{ views }}</span>
           <button type="button" class="btn btn-jump" aria-label="Next page" :disabled="view >= views - 1" @click="turnPage(1)">›</button>
@@ -311,7 +319,7 @@
           <scrap-page v-for="(page, number) in pages" :key="tab + number" :entries="page" :number="number" :empty-text="emptyText"></scrap-page>
         </div>
 
-        <details class="add-box mt-3">
+        <details class="book-extra add-box mt-3">
           <summary>+ Add a stamp scan, ticket or photo</summary>
           <p v-if="!username" class="mt-2 mb-0">Enter a nickname first.</p>
           <form v-else class="row g-2 mt-1" @submit.prevent="upload">

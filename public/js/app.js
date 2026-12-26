@@ -57,6 +57,8 @@ const app = Vue.createApp({
       collectedIds: [],
       visits: {}, // spot id -> { date, note }
       visitDraft: { date: "", note: "" }, // what is typed on the ticket
+      stripAtStart: true, // the photo strip's arrows switch off at the ends
+      stripAtEnd: true,
       removeAskedFor: "", // spot whose removal needs a second tap
       picture: null, // the passport picture, once made
       busySpotId: "", // stops a double click sending "collect" twice
@@ -139,6 +141,9 @@ const app = Vue.createApp({
     },
     pictureKey() {
       this.clearPicture();
+    },
+    filteredSpots() {
+      this.$nextTick(() => this.checkStrip());
     },
 
     // Keep the photo strip showing the chosen place.
@@ -340,6 +345,18 @@ const app = Vue.createApp({
       this.select(this.neighbour(direction));
     },
 
+    checkStrip() {
+      const strip = this.$refs.strip;
+      this.stripAtStart = strip.scrollLeft < 4;
+      this.stripAtEnd = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 4;
+    },
+
+    // Nearly a screenful, keeping one photo in view so you do not lose your place.
+    scrollStrip(direction) {
+      const strip = this.$refs.strip;
+      strip.scrollBy({ left: direction * Math.max(240, strip.clientWidth - 240) });
+    },
+
     // Moves only the strip sideways, never the whole page.
     centreInStrip(spot) {
       const strip = this.$refs.strip;
@@ -376,6 +393,7 @@ const app = Vue.createApp({
   mounted() {
     this.loadSpots();
     this.loadPhotos();
+    window.addEventListener("resize", () => this.checkStrip());
     // Re-load so that other visitors' ink reports appear without a reload.
     setInterval(() => {
       this.now = Date.now();

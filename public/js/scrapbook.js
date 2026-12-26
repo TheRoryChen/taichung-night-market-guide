@@ -164,38 +164,151 @@
         }
       },
 
-      // The front board swings open on its spine, then the open book grows in.
-      openBook() {
+      // ---------- Opening and closing, as one movement ----------
+      // The closed cover straightens, then the open book is put exactly where
+      // it was, with a "lid" that looks like the cover lying on its right page.
+      // The lid swings over on the spine while the book slides to the middle,
+      // and its underside is the left page. So nothing ever jumps or fades.
+
+      // Where an element sits inside this component, ignoring any 3D transform.
+      boxOf(element) {
+        const corner = (node) => {
+          let x = 0;
+          let y = 0;
+          for (; node; node = node.offsetParent) {
+            x += node.offsetLeft;
+            y += node.offsetTop;
+          }
+          return { x: x, y: y };
+        };
+        const at = corner(element);
+        const home = corner(this.$el);
+        return { x: at.x - home.x, y: at.y - home.y, width: element.offsetWidth, height: element.offsetHeight };
+      },
+
+      // Builds the lid and returns a function that poses the whole book:
+      // 0 is closed, 1 is fully open.
+      buildLid(front) {
+        const volume = this.$refs.volume;
+        const sheet = this.$refs.right.$el;
+        const lid = document.createElement("div");
+        lid.className = "lid";
+        lid.setAttribute("aria-hidden", "true");
+        const outside = document.createElement("div");
+        outside.className = "lid-face";
+        front.forEach((part) => outside.appendChild(part.cloneNode(true)));
+        const inside = document.createElement("div");
+        inside.className = "lid-face lid-inside";
+        if (!this.single) {
+          const page = this.$refs.source.children[0].cloneNode(true);
+          page.classList.add("sheet", "sheet-left");
+          inside.appendChild(page);
+        }
+        lid.append(outside, inside);
+        volume.appendChild(lid);
+        volume.classList.add("moving");
+
+        const closed = this.coverBox;
+        const open = this.boxOf(volume);
+        const page = this.boxOf(sheet);
+        const dx = closed.x + closed.width / 2 - (page.x + page.width / 2);
+        const dy = closed.y + closed.height / 2 - (page.y + page.height / 2);
+        const sx = closed.width / page.width;
+        const sy = closed.height / page.height;
+        const pivot = (((page.x - open.x + page.width / 2) / open.width) * 100).toFixed(2) + "% 50%";
+
+        return (progress) => {
+          const left = 1 - progress;
+          gsap.set(volume, { x: dx * left, y: dy * left, scaleX: 1 + (sx - 1) * left, scaleY: 1 + (sy - 1) * left, rotationX: 13, transformOrigin: pivot });
+          lid.style.transform = "translateZ(2px) rotateY(" + -180 * progress + "deg)";
+          // The leather boards widen under the lid as it goes over. On a phone
+          // there is only one page, so the lid leaves the screen and fades.
+          if (!this.single) volume.style.setProperty("--spread", progress);
+          else lid.style.setProperty("--fade", Math.min(1, left / 0.4));
+        };
+      },
+
+      removeLid() {
+        const volume = this.$refs.volume;
+        volume.querySelector(".lid").remove();
+        volume.classList.remove("moving");
+        volume.style.removeProperty("--spread");
+        gsap.set(volume, { clearProps: "transform,transformOrigin" });
+      },
+
+      swingLid(pose, from, to, duration) {
+        const state = { p: from };
+        pose(from);
+        return new Promise((done) => {
+          gsap.to(state, { p: to, duration: duration, ease: "power2.inOut", onUpdate: () => pose(state.p), onComplete: done });
+        });
+      },
+
+      async openBook() {
+        if (this.animating) return;
         this.settle(0);
         if (reducedMotion) {
           this.isOpen = true;
           return;
         }
-        this.untilt({ currentTarget: this.$refs.cover.parentElement });
-        gsap.to(this.$refs.board, {
-          rotationY: -165,
-          duration: 1.1,
-          ease: "power2.inOut",
-          onComplete: async () => {
-            this.isOpen = true;
-            await this.$nextTick();
-            gsap.from(this.$refs.volume, { scale: 0.7, rotationX: 40, opacity: 0, duration: 0.7, ease: "power2.out", clearProps: "all" });
+        this.animating = true;
+        const cover = this.$refs.cover;
+        const wrap = cover.parentElement;
+        const tipX = Number(wrap.style.getPropertyValue("--mx")) || 0;
+        const tipY = Number(wrap.style.getPropertyValue("--my")) || 0;
+        // First turn the closed book to face us.
+        cover.classList.add("moving");
+        await new Promise((done) => {
+          gsap.fromTo(cover, { rotationX: 14 - tipY * 8, rotationY: -20 + tipX * 16 }, { rotationX: 13, rotationY: 0, duration: 0.35, ease: "power1.inOut", onComplete: done });
+        });
+        this.coverBox = this.boxOf(cover);
+        const front = [...this.$refs.board.querySelectorAll(".cover-art, .cover-title")];
+
+        this.isOpen = true;
+        await this.$nextTick();
+        const pose = this.buildLid(front);
+        this.coverFront = front;
+        gsap.from(this.$el.querySelectorAll(".book-extra"), { autoAlpha: 0, duration: 0.5, delay: 0.9, clearProps: "all" });
+        await this.swingLid(pose, 0, 1, 1.25);
+        this.removeLid();
+        this.animating = false;
+      },
+
+      // The same movement backwards.
+      async closeBook() {
+        if (this.animating) return;
+        this.finishTurn(this.view);
+        if (reducedMotion) {
+          this.isOpen = false;
+          return;
+        }
+        this.animating = true;
+        // The lid's underside is page 1, so go back to the first pages first.
+        this.settle(0);
+        this.untilt({ currentTarget: this.$refs.volume.parentElement });
+        await this.$nextTick();
+        gsap.to(this.$el.querySelectorAll(".book-extra"), { autoAlpha: 0, duration: 0.25 });
+        await this.swingLid(this.buildLid(this.coverFront), 1, 0, 1.1);
+        this.isOpen = false;
+        await this.$nextTick();
+        const cover = this.$refs.cover;
+        cover.classList.add("moving");
+        gsap.fromTo(cover, { rotationX: 13, rotationY: 0 }, {
+          rotationX: 14,
+          rotationY: -20,
+          duration: 0.4,
+          ease: "power1.inOut",
+          onComplete: () => {
+            cover.classList.remove("moving");
+            gsap.set(cover, { clearProps: "transform" });
+            this.animating = false;
           },
         });
       },
 
-      async closeBook() {
-        this.finishTurn(this.view);
-        this.isOpen = false;
-        await this.$nextTick();
-        if (!reducedMotion) {
-          gsap.from(this.$refs.board, { rotationY: -165, duration: 1, ease: "power2.inOut", clearProps: "all" });
-        }
-      },
-
       // Tips the book towards the mouse. CSS reads the two numbers (-1 to 1).
       tilt(event) {
-        if (reducedMotion || event.pointerType !== "mouse" || this.drag) return;
+        if (reducedMotion || event.pointerType !== "mouse" || this.drag || this.animating) return;
         const box = event.currentTarget.getBoundingClientRect();
         event.currentTarget.style.setProperty("--mx", ((event.clientX - box.left) / box.width) * 2 - 1);
         event.currentTarget.style.setProperty("--my", ((event.clientY - box.top) / box.height) * 2 - 1);
@@ -217,7 +330,7 @@
       // (-1) one. Returns false if there is no page that way.
       async startTurn(direction) {
         const to = this.view + direction;
-        if (this.turning || to < 0 || to >= this.views) return false;
+        if (this.animating || this.turning || to < 0 || to >= this.views) return false;
         this.turning = true;
         const low = Math.min(this.view, to); // the earlier of the two views
         const pages = this.$refs.source.children;
@@ -271,7 +384,7 @@
       // Dragging (or swiping) a page turns it by hand.
       dragStart(event) {
         this.dragged = false;
-        if (reducedMotion || this.turning || event.button !== 0) return;
+        if (reducedMotion || this.animating || this.turning || event.button !== 0) return;
         this.drag = { x: event.clientX };
       },
 
@@ -301,6 +414,7 @@
       },
 
       showTab(name) {
+        if (this.animating) return;
         this.finishTurn(0);
         this.tab = name;
       },

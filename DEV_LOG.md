@@ -1008,6 +1008,16 @@ The page worked but looked like plain cards, with no pictures of the places.
 - `stamp-art.js` removes the paper from a scan and crops to the ink. Scans can be `.jpg` or `.png`.
 - Tested with a fake scan. My own scans are still to be added.
 
+## Smoother book opening and arrows on the carousel (2026-12-27)
+
+**Prompt:** "with the scrapbook animation i think we could make the opening into the scrapbook more more seemless and smooth and with the carousel of the locations i think we could add a tasteful desgined arrow or next on the desktop website version so that people can scroll easier too"
+
+**Problem:** The cover swung open and then a different book grew in, which looked like a jump. On desktop the photo strip could only be moved with a trackpad or the thin scrollbar.
+
+**Solving:**
+- The open book is now placed exactly where the closed one was, and a lid that looks like the cover swings over to become the left page. Closing runs it backwards.
+- Round arrows at both ends of the strip (desktop only). Each hides when there is nothing more that way.
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

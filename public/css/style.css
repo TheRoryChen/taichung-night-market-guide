@@ -147,6 +147,16 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 .filmstrip-wrap { padding: 0.75rem 0 1.25rem; color: var(--paper); }
 .count { margin: 0 0 0.5rem; padding: 0 1.25rem; font-weight: 600; }
 .filmstrip { position: relative; display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-behavior: smooth; padding: 4px 1.25rem 10px; scrollbar-color: var(--vermilion) var(--indigo); scrollbar-width: thin; }
+/* Round arrows over the ends of the photo strip, on wide screens only (phones
+   are swiped). */
+.rail { position: relative; }
+.rail-arrow { display: none; position: absolute; z-index: 2; top: calc(50% - 31px); width: 54px; height: 54px; border: 0; border-radius: 50%; padding: 0; background: var(--paper); color: var(--indigo); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--brass); transition: background-color 0.2s, color 0.2s, opacity 0.2s, scale 0.2s; }
+.rail-arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rail-arrow:hover { background: var(--vermilion); color: #fff; scale: 1.08; }
+.rail-arrow:disabled { opacity: 0; visibility: hidden; }
+.rail-prev { left: 14px; }
+.rail-next { right: 14px; }
+@media (min-width: 992px) { .rail-arrow { display: block; } .rail .filmstrip { scrollbar-width: none; } }
 .frame { position: relative; flex: 0 0 230px; height: 160px; scroll-snap-align: center; overflow: hidden; border: 0; border-radius: 6px; padding: 0; background: var(--indigo); color: #fff; text-align: left; opacity: 0.62; transition: opacity 0.2s; }
 .frame:hover, .frame.current { opacity: 1; }
 .frame.current { box-shadow: inset 0 0 0 4px var(--vermilion); }
@@ -166,8 +176,9 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 
 /* The closed book is a real box: front board, page edges and back board, each
    placed in 3D. --mx and --my (set by scrapbook.js) tip it towards the mouse. */
-.cover-wrap { perspective: 1500px; padding: 1.5rem 0 0; --mx: 0; --my: 0; }
-.cover { --thick: 54px; position: relative; display: block; width: min(420px, 78vw); aspect-ratio: 3 / 4; margin: 0 auto; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transform: rotateX(calc(14deg - var(--my) * 8deg)) rotateY(calc(-20deg + var(--mx) * 16deg)); transition: transform 0.25s ease-out; }
+/* The top space matches the tab buttons of the open book, so it does not move. */
+.cover-wrap { perspective: 2200px; padding: 62px 0 0; --mx: 0; --my: 0; }
+.cover { --thick: 54px; position: relative; display: block; width: min(435px, 78vw); aspect-ratio: 3 / 4; margin: 0 auto; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transform: rotateX(calc(14deg - var(--my) * 8deg)) rotateY(calc(-20deg + var(--mx) * 16deg)); transition: transform 0.25s ease-out; }
 .cover > span { position: absolute; }
 .book-back { inset: 0; border-radius: 8px 18px 18px 8px; background: #3B2014 url("../images/textures/leather.jpg"); background-blend-mode: multiply; transform: translateZ(calc(var(--thick) / -2)); box-shadow: -10px 36px 60px 6px rgba(0, 0, 0, 0.7); }
 .book-edge { background: repeating-linear-gradient(90deg, #F1EAD6 0 2px, #BFB290 2px 3px); }
@@ -188,10 +199,10 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 /* The open book: leather boards, two stacks of pages and the spine between. */
 .book { padding: 0; }
 .stand { perspective: 2200px; padding: 0.5rem 30px 2rem; --mx: 0; --my: 0; }
-.volume { --page-height: 580px; position: relative; display: grid; grid-template-columns: 1fr 1fr; height: var(--page-height); max-width: 1040px; margin: 0 auto; transform-style: preserve-3d; transform: rotateX(calc(13deg - var(--my) * 4deg)) rotateY(calc(var(--mx) * 4deg)); transition: transform 0.25s ease-out; touch-action: pan-y; user-select: none; cursor: grab; }
+.volume { --page-height: 580px; position: relative; display: grid; grid-template-columns: 1fr 1fr; height: var(--page-height); max-width: 870px; margin: 0 auto; transform-style: preserve-3d; transform: rotateX(calc(13deg - var(--my) * 4deg)) rotateY(calc(var(--mx) * 4deg)); transition: transform 0.25s ease-out; touch-action: pan-y; user-select: none; cursor: grab; }
 .volume.single { grid-template-columns: 1fr; }
 /* The leather board behind the pages. */
-.volume::before { content: ""; position: absolute; inset: -18px -28px -22px; border-radius: 16px; background: #4A2A1C url("../images/textures/leather.jpg"); background-blend-mode: multiply; background-size: 500px; transform: translateZ(-30px); box-shadow: 0 50px 70px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(255, 220, 160, 0.2); }
+.volume::before { content: ""; position: absolute; inset: calc(-18px * var(--spread, 1)) calc(-28px * var(--spread, 1)) calc(-22px * var(--spread, 1)) calc((1 - var(--spread, 1)) * 50% - 28px * var(--spread, 1)); border-radius: 16px; background: #4A2A1C url("../images/textures/leather.jpg"); background-blend-mode: multiply; background-size: 500px; transform: translateZ(-30px); box-shadow: 0 50px 70px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(255, 220, 160, 0.2); }
 /* The pages under the open ones: their edges show how far through you are
    (--read goes from 0 to 1), so one stack grows as the other shrinks. */
 .sheet-left { box-shadow: calc(-4px - var(--read) * 14px) 6px 0 -1px #CFC2A0, calc(-2px - var(--read) * 7px) 3px 0 #EDE5CF; }
@@ -204,6 +215,16 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 .sheet-left::after { background: linear-gradient(270deg, rgba(60, 35, 15, 0.35), rgba(60, 35, 15, 0.08) 6%, transparent 16%, transparent 90%, rgba(255, 255, 255, 0.5)); }
 .sheet-right::after { background: linear-gradient(90deg, rgba(60, 35, 15, 0.35), rgba(60, 35, 15, 0.08) 6%, transparent 16%, transparent 90%, rgba(255, 255, 255, 0.5)); }
 .page-empty { grid-column: 1 / -1; align-self: center; text-align: center; color: #6B7088; }
+
+/* While opening or closing (scrapbook.js). The lid is the cover on one side and
+   the left page on the other, hinged on the spine. */
+.cover.moving, .volume.moving { transition: none; }
+.volume.moving > .sheet-left { visibility: hidden; } /* only the real one */
+.lid { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; transform-origin: left center; transform-style: preserve-3d; pointer-events: none; }
+.single .lid { width: 100%; }
+.lid-face { position: absolute; inset: 0; backface-visibility: hidden; opacity: var(--fade, 1); text-align: center; }
+.lid-inside { transform: rotateY(180deg); background: #D9CBA5 var(--grain); }
+.lid-inside .book-page { position: absolute; inset: 0; }
 
 /* The turning page (built by pageturn.js). */
 .leaf { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; transform-style: preserve-3d; transform: translateZ(1px); pointer-events: none; }
@@ -307,6 +328,7 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
   .switch .btn { flex: none; padding-inline: 0.55rem; font-size: 0.85rem; }
   .stand { padding-inline: 14px; }
   .volume { --page-height: 480px; }
+  .cover { width: min(435px, 84vw); }
   .volume::before { inset: -10px -13px -14px; }
   .entry img { height: 130px; }
 }

@@ -41,6 +41,8 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 - `shrinkToJpeg` draws your picture on a canvas and saves a smaller JPEG.
 - The book is 3D with plain CSS: `transform-style: preserve-3d` lets the cover,
   page edges and back each sit at their own depth.
+- Opening is one movement (`buildLid`): a "lid" that looks like the cover swings
+  over on the spine, and its underside is the left page.
 - Dragging a page uses pointer events; `swing` finishes the turn with GSAP.
 
 **`public/js/pageturn.js`** - the page turn. A flat element cannot bend, so the
@@ -94,7 +96,8 @@ so it is never run as HTML.
 the file's first bytes, limits it to 2 MB and picks its own name.
 
 **How does the carousel work?** A flex row that scrolls sideways with CSS scroll
-snap: the photo strip (`.filmstrip`) under the places.
+snap: the photo strip (`.filmstrip`) under the places. On wide screens two arrows
+scroll it (`scrollStrip` in `app.js`); phones swipe.
 
 **What is the station sign?** Buttons for the previous and next place in the
 filtered list. `neighbour` wraps round at both ends with `%`.
