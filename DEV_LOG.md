@@ -1018,6 +1018,17 @@ The page worked but looked like plain cards, with no pictures of the places.
 - The open book is now placed exactly where the closed one was, and a lid that looks like the cover swings over to become the left page. Closing runs it backwards.
 - Round arrows at both ends of the strip (desktop only). Each hides when there is nothing more that way.
 
+## Scrapbook: an "All" section, sorted by date and less tidy (2026-12-27)
+
+**Prompt:** "another thing about the scrapbook i want it to be able to show all of it too so an all option stamps tickets and photos since it should feel like a scrap book organised by date and it shouldnt be too neat"
+
+**Problem:** Each kind was on its own tab in a neat grid, so it did not feel like a diary of the trip.
+
+**Solving:**
+- New "All" tab, shown first. Everything is sorted by date, with the month written at the top of each page.
+- Items sit crooked and staggered, photos and tickets are taped in, dates and notes are in a handwriting font (Caveat).
+- The upload form has a date, so an old ticket goes in the right place.
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

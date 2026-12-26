@@ -41,6 +41,9 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 - `shrinkToJpeg` draws your picture on a canvas and saves a smaller JPEG.
 - The book is 3D with plain CSS: `transform-style: preserve-3d` lets the cover,
   page edges and back each sit at their own depth.
+- "All" shows everything sorted by date (`entries`). The crooked look comes from
+  `scrappy`: numbers made from each item's id, so nothing moves between visits.
+  `style.css` has three page layouts that are used in turn.
 - Opening is one movement (`buildLid`): a "lid" that looks like the cover swings
   over on the spine, and its underside is the left page.
 - Dragging a page uses pointer events; `swing` finishes the turn with GSAP.

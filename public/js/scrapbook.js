@@ -45,8 +45,42 @@
     emits: ["open"],
   };
 
+  // Today in the visitor's own time zone, written 2026-12-27.
+  function today() {
+    const day = new Date();
+    const two = (number) => String(number).padStart(2, "0");
+    return day.getFullYear() + "-" + two(day.getMonth() + 1) + "-" + two(day.getDate());
+  }
+
   function emptyForm() {
-    return { kind: "stamp", title: "", note: "", spotId: "" };
+    return { kind: "stamp", title: "", note: "", spotId: "", date: today() };
+  }
+
+  // "2026-12-27" written the way you would by hand. Empty if there is no date.
+  function writeDay(day, style) {
+    if (!day) return "";
+    return new Date(day + "T12:00:00").toLocaleDateString("en-GB", style);
+  }
+
+  // How crooked one thing is stuck in. The numbers come from its id, so it lies
+  // the same way every time you open the book.
+  function scrappy(key) {
+    let seed = 7;
+    for (const letter of key) seed = (seed * 31 + letter.charCodeAt(0)) % 2147483647;
+    const between = (low, high) => {
+      seed = (seed * 48271) % 2147483647;
+      return low + (seed / 2147483647) * (high - low);
+    };
+    return {
+      look: {
+        "--tilt": between(-9, 9).toFixed(1) + "deg",
+        "--dx": between(-7, 7).toFixed(0) + "px",
+        "--dy": between(-10, 10).toFixed(0) + "px",
+        "--size": between(0.86, 1.04).toFixed(2),
+        "--scrawl": between(-4, 4).toFixed(1) + "deg",
+      },
+      tape: "tape-" + Math.floor(between(0, 4)),
+    };
   }
 
   window.ScrapbookComponent = {
@@ -57,8 +91,9 @@
     data() {
       return {
         isOpen: false,
-        tabs: ["Stamps", "Tickets", "Photos"],
-        tab: "Stamps",
+        tabs: ["All", "Stamps", "Tickets", "Photos"],
+        tab: "All",
+        today: today(),
         items: [], // uploaded pictures, from the server
         form: emptyForm(),
         isUploading: false,
@@ -80,6 +115,7 @@
         return Math.min(1, this.collectedIds.length / this.spots.length);
       },
 
+      // Everything that belongs under the chosen tab, oldest first.
       entries() {
         const uploads = this.items.map((item) => ({
           key: item._id,
@@ -88,16 +124,13 @@
           spotId: item.spotId,
           title: item.title,
           note: item.note,
+          scribble: item.note, // what is written beside it on the page
           image: item.imageUrl,
-          date: new Date(item.createdAt).toLocaleDateString(),
+          day: item.date,
         }));
-        if (this.tab === "Tickets") return uploads.filter((entry) => entry.kind === "ticket");
-        if (this.tab === "Photos") return uploads.filter((entry) => entry.kind === "photo");
 
-        // Stamps: the visitor's own scans, then a drawn stamp for each
-        // collected spot they have not scanned themselves.
-        const scans = uploads.filter((entry) => entry.kind === "stamp");
-        const scannedIds = scans.map((entry) => entry.spotId);
+        // A drawn stamp for each collected spot they have not scanned themselves.
+        const scannedIds = uploads.filter((entry) => entry.kind === "stamp").map((entry) => entry.spotId);
         const collected = this.spots
           .filter((spot) => this.collectedIds.includes(spot._id) && !scannedIds.includes(spot._id))
           .map((spot) => {
@@ -105,13 +138,27 @@
             const place = spot.englishName + " · " + spot.stampLocation;
             return {
               key: spot._id,
+              kind: "stamp",
               title: spot.localName,
-              date: visit.date,
               note: visit.note ? visit.note + " (" + place + ")" : place,
+              scribble: visit.note,
               image: window.StampArt.url(spot),
+              day: visit.date,
             };
           });
-        return collected.concat(scans);
+
+        const wanted = { Stamps: "stamp", Tickets: "ticket", Photos: "photo" }[this.tab];
+        return collected
+          .concat(uploads)
+          .filter((entry) => !wanted || entry.kind === wanted)
+          // Things with no date go at the back.
+          .sort((a, b) => (a.day || "9999").localeCompare(b.day || "9999"))
+          .map((entry) => ({
+            ...entry,
+            ...scrappy(entry.key),
+            date: writeDay(entry.day, { day: "numeric", month: "short", year: "numeric" }),
+            month: writeDay(entry.day, { month: "long", year: "numeric" }),
+          }));
       },
 
       pages() {
@@ -131,7 +178,7 @@
       emptyText() {
         // Only an empty book explains itself; a spare blank page says nothing.
         if (this.entries.length) return "";
-        return this.tab === "Stamps" ? "Collect a stamp and it appears here." : "Nothing here yet.";
+        return this.tab === "All" || this.tab === "Stamps" ? "Collect a stamp and it appears here." : "Nothing here yet.";
       },
     },
 
@@ -468,13 +515,17 @@
           body.append("title", this.form.title);
           body.append("note", this.form.note);
           body.append("spotId", this.form.spotId);
+          body.append("date", this.form.date);
           body.append("image", picture, "picture.jpg");
           const item = await callApi("/api/scrapbook", { method: "POST", body: body });
 
           await this.loadItems();
-          this.tab = { stamp: "Stamps", ticket: "Tickets", photo: "Photos" }[item.kind];
-          this.message = "Added to " + this.tab + ".";
-          this.finishTurn(this.views - 1); // show the new picture
+          const home = { stamp: "Stamps", ticket: "Tickets", photo: "Photos" }[item.kind];
+          if (this.tab !== "All") this.tab = home;
+          this.message = "Added to " + home + ".";
+          // Turn to wherever its date puts it.
+          const at = this.entries.findIndex((entry) => entry.key === item._id);
+          this.finishTurn(Math.floor(at / (this.single ? ENTRIES_PER_PAGE : ENTRIES_PER_PAGE * 2)));
           this.form = emptyForm();
           this.$refs.fileInput.value = "";
         } catch (error) {

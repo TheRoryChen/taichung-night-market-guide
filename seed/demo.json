@@ -24,39 +24,81 @@
       "title": "Sample ticket",
       "note": "A drawing made for this demo.",
       "spotId": "tw-tainan-station",
-      "file": "ticket.jpg"
+      "file": "ticket.jpg",
+      "date": "2026-09-12"
     },
     {
       "kind": "photo",
       "title": "Sample picture",
       "note": "A drawing made for this demo.",
       "spotId": null,
-      "file": "photo.jpg"
+      "file": "photo.jpg",
+      "date": "2026-09-19"
     }
   ],
   "visits": {
     "tw-taipei-station": {
-      "date": "2026-10-03",
-      "note": "Sample note for the demo."
+      "date": "2026-09-05",
+      "note": ""
     },
     "tw-taichung-station": {
-      "date": "2026-10-10",
+      "date": "2026-09-06",
       "note": ""
     },
     "tw-tainan-station": {
-      "date": "2026-10-17",
-      "note": ""
+      "date": "2026-09-12",
+      "note": "desk was by the ticket gate"
     },
     "tw-kaohsiung-station": {
-      "date": "2026-10-18",
+      "date": "2026-09-13",
       "note": ""
     },
     "jp-kyoto-station": {
-      "date": "2026-11-07",
-      "note": ""
+      "date": "2026-10-03",
+      "note": "queued for ten minutes!"
     },
     "kr-gyeongbokgung": {
-      "date": "2026-11-21",
+      "date": "2026-10-24",
+      "note": ""
+    },
+    "tw-chiayi-station": {
+      "date": "2026-09-19",
+      "note": ""
+    },
+    "tw-hualien-station": {
+      "date": "2026-09-26",
+      "note": ""
+    },
+    "tw-jiji-station": {
+      "date": "2026-09-27",
+      "note": ""
+    },
+    "tw-shifen-station": {
+      "date": "2026-10-10",
+      "note": "rainy day"
+    },
+    "jp-tokyo-station": {
+      "date": "2026-10-04",
+      "note": ""
+    },
+    "jp-osaka-station": {
+      "date": "2026-10-05",
+      "note": ""
+    },
+    "kr-jongmyo": {
+      "date": "2026-10-25",
+      "note": ""
+    },
+    "us-golden-gate": {
+      "date": "2026-11-14",
+      "note": "so windy"
+    },
+    "us-yosemite": {
+      "date": "2026-11-15",
+      "note": ""
+    },
+    "tw-keelung-station": {
+      "date": "2026-11-28",
       "note": ""
     }
   }

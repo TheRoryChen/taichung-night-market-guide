@@ -94,6 +94,7 @@ async function seedDemoIfEmpty() {
       note: item.note,
       spotId: item.spotId,
       fileName: fileName,
+      date: item.date,
       createdAt: new Date().toISOString(),
     });
   }
@@ -201,6 +202,7 @@ function buildItemResponse(item) {
     note: item.note,
     spotId: item.spotId,
     createdAt: item.createdAt,
+    date: item.date || item.createdAt.slice(0, 10),
     imageUrl: "/uploads/" + item.fileName,
   };
 }
@@ -364,6 +366,12 @@ app.post("/api/scrapbook", upload.single("image"), async (req, res) => {
     spotId = spot._id;
   }
 
+  // The day it is from, which decides where it sits in the book. Optional.
+  const date = body.date ? cleanDate(body.date) : null;
+  if (body.date && !date) {
+    return res.status(400).json({ error: "date must be a real day, not in the future" });
+  }
+
   if (!req.file || !isJpeg(req.file.buffer)) {
     return res.status(400).json({ error: "image must be a JPEG file" });
   }
@@ -385,6 +393,7 @@ app.post("/api/scrapbook", upload.single("image"), async (req, res) => {
     note: note,
     spotId: spotId,
     fileName: fileName,
+    date: date,
     createdAt: new Date().toISOString(),
   });
   res.status(201).json(buildItemResponse(item));

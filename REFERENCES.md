@@ -82,7 +82,7 @@ not the stamp, and may be out of date.
 
 - Leather (`brown_leather`) and wood (`wood_table_001`) textures: Poly Haven, CC0 (public domain).
   https://polyhaven.com/a/brown_leather and https://polyhaven.com/a/wood_table_001
-- Fonts from Google Fonts (SIL Open Font License): Archivo, Noto Serif TC, JP and KR.
+- Fonts from Google Fonts (SIL Open Font License): Archivo, Caveat, Noto Serif TC, JP and KR.
   https://fonts.google.com
 
 ## Tools

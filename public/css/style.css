@@ -13,7 +13,7 @@
   --space: #070B18;
   --line: #C9CDD8;
   --sans: "Archivo", system-ui, sans-serif;
-  --serif: "Noto Serif TC", "Noto Serif JP", "Noto Serif KR", serif;
+  --hand: "Caveat", cursive; --serif: "Noto Serif TC", "Noto Serif JP", "Noto Serif KR", serif;
 }
 
 body { background: var(--washi); color: var(--indigo); font-family: var(--sans); }
@@ -124,7 +124,6 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 .visit summary { font-weight: 700; overflow-wrap: anywhere; }
 .visit form { padding-top: 0.5rem; }
 .share-result img { display: block; width: min(360px, 100%); margin-top: 1rem; box-shadow: 0 18px 40px rgba(20, 10, 10, 0.35); }
-.entry small { line-height: 1; color: #6B7088; }
 .ticket-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
 .ticket-actions > * { flex: 1 1 auto; width: auto; }
 .ticket-note { margin: 0.6rem 0 0; font-size: 0.75rem; }
@@ -236,14 +235,42 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 .face i { position: absolute; inset: 0; background: rgb(50, 30, 10); opacity: var(--shade, 0); }
 .where { font-weight: 700; min-width: 5rem; text-align: center; }
 .page-number { position: absolute; bottom: 0.5rem; right: 1rem; font-size: 0.8rem; }
-.entry { min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; border: 0; background: none; color: inherit; font-family: var(--serif); font-weight: 600; font-size: 0.95rem; padding: 0.25rem; }
-.entry img { max-width: 100%; height: 170px; object-fit: contain; mix-blend-mode: multiply; transition: scale 0.2s; }
-.entry:hover img { scale: 1.05; }
-.entry:nth-child(odd) img { rotate: -5deg; }
-.entry:nth-child(even) img { rotate: 4deg; }
-/* Uploaded pictures look like prints held down with tape. */
-.entry.print img { mix-blend-mode: normal; border: 8px solid #fff; box-shadow: 0 6px 14px rgba(40, 25, 10, 0.35); }
-.entry.print::before { content: ""; position: absolute; z-index: 1; top: 6px; width: 74px; height: 24px; background: rgba(235, 222, 170, 0.75); rotate: -3deg; }
+/* Stuck in by hand: everything sits a little crooked, held by tape, with the
+   date written underneath. --tilt and friends are set by scrapbook.js. */
+.page-month { position: absolute; top: 0.2rem; left: 1.5rem; margin: 0; font-family: var(--hand); font-size: 1.35rem; font-weight: 700; rotate: -2deg; color: #7A4A28; }
+.entry { position: absolute; width: 45%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; background: none; color: #2E2A4A; padding: 0.25rem; translate: var(--dx) var(--dy); }
+/* Three ways of filling a page, used in turn. The two columns never line up. */
+.entry:nth-of-type(1) { left: 3%; top: 9%; }
+.entry:nth-of-type(2) { left: 52%; top: 17%; }
+.entry:nth-of-type(3) { left: 5%; top: 52%; }
+.entry:nth-of-type(4) { left: 51%; top: 60%; }
+.layout-1 .entry:nth-of-type(1) { left: 6%; top: 17%; }
+.layout-1 .entry:nth-of-type(2) { left: 53%; top: 6%; }
+.layout-1 .entry:nth-of-type(3) { left: 2%; top: 61%; }
+.layout-1 .entry:nth-of-type(4) { left: 52%; top: 49%; }
+.layout-2 .entry:nth-of-type(1) { left: 2%; top: 7%; }
+.layout-2 .entry:nth-of-type(2) { left: 51%; top: 12%; }
+.layout-2 .entry:nth-of-type(3) { left: 6%; top: 57%; }
+.layout-2 .entry:nth-of-type(4) { left: 52%; top: 51%; }
+.stuck { position: relative; display: block; rotate: var(--tilt); scale: var(--size); transition: scale 0.2s, rotate 0.2s; }
+.entry:hover .stuck, .entry:focus-visible .stuck { scale: 1.06; rotate: 0deg; }
+.stuck img { display: block; max-width: 100%; height: 160px; object-fit: contain; mix-blend-mode: multiply; }
+.caption, .scribble { font-family: var(--hand), var(--serif); line-height: 1.05; rotate: var(--scrawl); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; overflow-wrap: anywhere; }
+.caption { font-size: 1.15rem; font-weight: 700; }
+.scribble { font-size: 1.05rem; color: #8A3A22; }
+/* Photos are instant prints, tickets are slips of card with torn ends. */
+.entry.print .stuck { background: #FDFCF8; padding: 7px 7px 22px; box-shadow: 0 6px 14px rgba(40, 25, 10, 0.35); }
+.entry.print img { height: 135px; mix-blend-mode: normal; }
+.entry.print.kind-ticket .stuck { padding: 6px 14px; background: #E9D9AE; mask: radial-gradient(circle at 0 50%, transparent 9px, #000 10px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, #000 10px) right / 51% 100% no-repeat; }
+.entry.print.kind-stamp .stuck { padding: 6px; rotate: var(--tilt); }
+/* Four ways of taping a print down. */
+.entry.print::before, .entry.print::after { content: ""; position: absolute; z-index: 1; width: 66px; height: 22px; background: rgba(228, 212, 150, 0.72); box-shadow: 0 1px 2px rgba(60, 40, 20, 0.2); pointer-events: none; }
+.entry.print::after { display: none; }
+.entry.print::before { top: 0; left: calc(50% - 33px); rotate: -4deg; }
+.entry.print.tape-1::before { left: 8%; rotate: -38deg; top: 8px; }
+.entry.print.tape-2::before { left: auto; right: 8%; rotate: 36deg; top: 8px; background: rgba(206, 108, 84, 0.6); }
+.entry.print.tape-3::before { left: 6%; top: 10px; rotate: -40deg; background: rgba(120, 156, 150, 0.6); }
+.entry.print.tape-3::after { display: block; right: 6%; bottom: 40px; rotate: -40deg; background: rgba(120, 156, 150, 0.6); }
 .add-box { background: var(--paper); color: var(--indigo); border-radius: 8px; padding: 0.75rem 1rem; }
 .add-box summary { cursor: pointer; font-weight: 800; }
 
@@ -330,7 +357,11 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
   .volume { --page-height: 480px; }
   .cover { width: min(435px, 84vw); }
   .volume::before { inset: -10px -13px -14px; }
-  .entry img { height: 130px; }
+  .stuck img { height: 112px; }
+  .entry.print img { height: 96px; }
+  .caption { font-size: 1rem; }
+  .entry { width: 46%; translate: calc(var(--dx) * 0.2) var(--dy); }
+  .entry:nth-of-type(n+3) { margin-top: -4%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage-photo img { animation: none; }
