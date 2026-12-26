@@ -65,7 +65,7 @@ Audience: local collectors and foreign visitors.
 ### 3. Scrapbook (`scrapbook.js`, Vue)
 - **Leather cover, closed at first.** Click it and the cover swings open in 3D (CSS 3D moved by GSAP, about 1.5 seconds), showing the pages. A Close button shuts it again. With reduced motion on, it opens at once.
 - **It ages with your collection.** Blender renders two pictures of the same cover: semi-new, and well-worn (scratches, faded edges, darker creases). The worn picture lies on top and gets more visible with each stamp: `stamps collected / total spots`. The page edges yellow the same way. Removing a stamp reverses it.
-- Inside are pages you swipe sideways. This is the **required CSS carousel** and replaces "Featured stamps".
+- Inside is a 3D open book. Pages bend as they turn: drag them, or use the arrows. (The required CSS carousel is the photo strip under the places.)
 - Tabs: Stamps, Tickets, Photos. Collected stamps appear automatically.
 - Clicking an item opens the large image with its title, date and note. A collected stamp can also hold the visitor's own photo of it.
 - The browser shrinks each photo to a JPEG (max 1600 px) before upload. That is faster and also removes hidden GPS data.

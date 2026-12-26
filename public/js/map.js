@@ -31,13 +31,60 @@
   }
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // zoomSnap allows in-between zoom levels, used for the phone world view.
-  const map = L.map("stamp-map", { worldCopyJump: true, zoomSnap: 0.25 });
+  // zoomSnap: 0 allows any in-between zoom level, so zooming does not jump.
+  // Leaflet's own mouse-wheel zoom moves in steps, so ours replaces it below.
+  const map = L.map("stamp-map", { worldCopyJump: true, zoomSnap: 0, scrollWheelZoom: false, inertiaDeceleration: 2400 });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
+    keepBuffer: 6, // keep more tiles around the edges, so panning shows fewer gaps
+    updateWhenIdle: false, // load tiles while moving, on phones too
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   const pinLayer = L.layerGroup().addTo(map);
+
+  // ---------- Smooth mouse-wheel and trackpad zoom ----------
+  // The wheel only moves a target zoom. Every frame the map goes a fraction of
+  // the way there, keeping the spot under the mouse where it is. _move, _moveStart
+  // and _moveEnd are Leaflet's internal functions (the version is pinned, so they
+  // will not change under us); the public setZoom reloads the tiles every time.
+
+  let targetZoom = null;
+  let mousePoint = null; // where the mouse is, in pixels from the map's corner
+  let mouseLatLng = null; // the place on Earth under it
+
+  function glide() {
+    const zoom = map.getZoom() + (targetZoom - map.getZoom()) * 0.22;
+    const arrived = Math.abs(targetZoom - zoom) < 0.005;
+    const fromCentre = mousePoint.subtract(map.getSize().divideBy(2));
+    const centre = map.unproject(map.project(mouseLatLng, arrived ? targetZoom : zoom).subtract(fromCentre), arrived ? targetZoom : zoom);
+    map._move(centre, arrived ? targetZoom : zoom);
+    if (arrived) {
+      targetZoom = null;
+      map._moveEnd(true);
+    } else {
+      requestAnimationFrame(glide);
+    }
+  }
+
+  map.getContainer().addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const starting = targetZoom === null;
+    if (starting) {
+      map.stop(); // cancel a flight that is still going
+      targetZoom = map.getZoom();
+    }
+    // deltaMode 1 means "lines", used by some mice; turn it into pixels.
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 20 : 1);
+    // A trackpad pinch arrives as a wheel event with ctrlKey and tiny numbers.
+    const speed = event.ctrlKey ? 0.02 : 0.004;
+    targetZoom = Math.min(18, Math.max(1, targetZoom - pixels * speed));
+    mousePoint = map.mouseEventToContainerPoint(event);
+    mouseLatLng = map.containerPointToLatLng(mousePoint);
+    if (starting) {
+      map._moveStart(true, false);
+      requestAnimationFrame(glide);
+    }
+  }, { passive: false });
 
   function markActiveButton(country) {
     for (const button of document.querySelectorAll("[data-country]")) {
@@ -64,7 +111,7 @@
     }
     markActiveButton(country);
     if (animate && !reducedMotion) {
-      map.flyTo(visibleCentre(view.center, view.zoom), view.zoom);
+      map.flyTo(visibleCentre(view.center, view.zoom), view.zoom, { duration: 1.6, easeLinearity: 0.2 });
     } else {
       map.setView(visibleCentre(view.center, view.zoom), view.zoom, { animate: false });
     }

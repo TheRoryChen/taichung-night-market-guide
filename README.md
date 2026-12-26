@@ -18,7 +18,7 @@ passport and scrapbook.
 - Opening animation: Earth in space, flying to your country (Three.js, GSAP)
 - Map with pins, country outlines and "Near me" (Leaflet)
 - One place per screen with its photo, a ticket and a station name sign; a sideways photo strip, search, filters and ink reports (Vue, Bootstrap)
-- Leather scrapbook that wears as you collect, with sideways pages (CSS scroll snap)
+- Leather scrapbook that wears as you collect, as a 3D book with pages that bend as they turn (drag, arrows or buttons)
 - 3D stamp when you collect (Three.js)
 - Passport with points and ranks
 - Scroll animations (GSAP ScrollTrigger)

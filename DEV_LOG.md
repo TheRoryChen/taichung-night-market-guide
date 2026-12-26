@@ -983,6 +983,19 @@ The page worked but looked like plain cards, with no pictures of the places.
 
 ---
 
+## 3D scrapbook, page turning and smoother map (2026-12-26)
+
+**Prompt:** "I want you to do some more research and see if there are anythings that i can improve I also want to make the scrapbook more 3d and is it possible for me to have the map work smoother maybe a page turn animation"
+
+**Problem:** The book looked flat and its pages only slid sideways. The map zoomed in jumps.
+
+**Solving:**
+- The closed book is now a CSS 3D box (cover, page edges, back) that tips towards the mouse.
+- `pageturn.js` cuts the turning page into 10 hinged strips so it bends. Pages can be dragged.
+- The map has its own mouse-wheel zoom that glides to the new level around the mouse.
+- Added more stamps to the demo so it has pages to turn.
+- The sideways pages are gone, so the CSS carousel requirement now rests on the photo strip.
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

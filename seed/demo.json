@@ -1,8 +1,37 @@
 {
   "username": "demo",
-  "collectedSpotIds": ["tw-taipei-station", "tw-taichung-station", "tw-tainan-station", "tw-kaohsiung-station", "jp-kyoto-station", "kr-gyeongbokgung"],
+  "collectedSpotIds": [
+    "tw-taipei-station",
+    "tw-taichung-station",
+    "tw-tainan-station",
+    "tw-kaohsiung-station",
+    "jp-kyoto-station",
+    "kr-gyeongbokgung",
+    "tw-chiayi-station",
+    "tw-hualien-station",
+    "tw-jiji-station",
+    "tw-shifen-station",
+    "jp-tokyo-station",
+    "jp-osaka-station",
+    "kr-jongmyo",
+    "us-golden-gate",
+    "us-yosemite",
+    "tw-keelung-station"
+  ],
   "items": [
-    { "kind": "ticket", "title": "Sample ticket", "note": "A drawing made for this demo.", "spotId": "tw-tainan-station", "file": "ticket.jpg" },
-    { "kind": "photo", "title": "Sample picture", "note": "A drawing made for this demo.", "spotId": null, "file": "photo.jpg" }
+    {
+      "kind": "ticket",
+      "title": "Sample ticket",
+      "note": "A drawing made for this demo.",
+      "spotId": "tw-tainan-station",
+      "file": "ticket.jpg"
+    },
+    {
+      "kind": "photo",
+      "title": "Sample picture",
+      "note": "A drawing made for this demo.",
+      "spotId": null,
+      "file": "photo.jpg"
+    }
   ]
 }

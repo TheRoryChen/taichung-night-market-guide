@@ -1,8 +1,11 @@
 // scrapbook.js
-// Responsible for the scrapbook: the leather cover, the sideways pages, the
-// large view of one item, adding pictures and deleting them. It is a Vue
-// component; its HTML is the "scrapbook-template" script in index.html.
-// It uses callApi() from app.js.
+// Responsible for the scrapbook: the 3D cover and book, turning the pages (the
+// bending itself is in pageturn.js), the large view of one item, adding pictures
+// and deleting them. It is a Vue component; its HTML is the "scrapbook-template"
+// script in index.html. It uses callApi() from app.js.
+//
+// Words used here: a "view" is what you see at once. On a wide screen that is
+// two pages side by side, on a phone one page.
 
 (function () {
   const ENTRIES_PER_PAGE = 4;
@@ -34,12 +37,21 @@
     return blob;
   }
 
+  const narrowScreen = window.matchMedia("(max-width: 767px)");
+
+  const ScrapPage = {
+    template: "#page-template",
+    props: ["entries", "number", "emptyText"],
+    emits: ["open"],
+  };
+
   function emptyForm() {
     return { kind: "stamp", title: "", note: "", spotId: "" };
   }
 
   window.ScrapbookComponent = {
     template: "#scrapbook-template",
+    components: { "scrap-page": ScrapPage },
     props: ["username", "spots", "collectedIds"],
 
     data() {
@@ -53,6 +65,11 @@
         message: "",
         selected: null, // the entry shown large
         confirmDelete: false,
+        single: narrowScreen.matches, // one page at a time on a phone
+        view: 0,
+        leftPage: 0, // the page numbers lying flat (they differ from the view
+        rightPage: 1, // only while a page is turning)
+        turning: false,
       };
     },
 
@@ -102,6 +119,10 @@
         return pages;
       },
 
+      views() {
+        return this.single ? this.pages.length : Math.ceil(this.pages.length / 2);
+      },
+
       emptyText() {
         // Only an empty book explains itself; a spare blank page says nothing.
         if (this.entries.length) return "";
@@ -110,6 +131,11 @@
     },
 
     watch: {
+      // Items added or removed: stay on a view that still exists.
+      pages() {
+        if (!this.turning) this.settle(Math.min(this.view, this.views - 1));
+      },
+
       // A different person: load their pictures.
       username() {
         this.selected = null;
@@ -133,44 +159,149 @@
         }
       },
 
-      // The cover swings open like a door hinged on its left edge.
+      // The front board swings open on its spine, then the open book grows in.
       openBook() {
+        this.settle(0);
         if (reducedMotion) {
           this.isOpen = true;
           return;
         }
-        gsap.to(this.$refs.cover, {
-          rotationY: -110,
-          opacity: 0.2,
-          duration: 0.9,
-          ease: "power2.in",
+        this.untilt({ currentTarget: this.$refs.cover.parentElement });
+        gsap.to(this.$refs.board, {
+          rotationY: -165,
+          duration: 1.1,
+          ease: "power2.inOut",
           onComplete: async () => {
             this.isOpen = true;
             await this.$nextTick();
-            gsap.from(this.$refs.book, { scaleX: 0.5, opacity: 0, duration: 0.6, ease: "power2.out" });
+            gsap.from(this.$refs.volume, { scale: 0.7, rotationX: 40, opacity: 0, duration: 0.7, ease: "power2.out", clearProps: "all" });
           },
         });
       },
 
       async closeBook() {
+        this.finishTurn(this.view);
         this.isOpen = false;
         await this.$nextTick();
         if (!reducedMotion) {
-          gsap.from(this.$refs.cover, { rotationY: -110, duration: 0.9, ease: "power2.out" });
+          gsap.from(this.$refs.board, { rotationY: -165, duration: 1, ease: "power2.inOut", clearProps: "all" });
         }
       },
 
-      showTab(name) {
-        this.tab = name;
-        this.$refs.pageRow.scrollLeft = 0;
+      // Tips the book towards the mouse. CSS reads the two numbers (-1 to 1).
+      tilt(event) {
+        if (reducedMotion || event.pointerType !== "mouse" || this.drag) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty("--mx", ((event.clientX - box.left) / box.width) * 2 - 1);
+        event.currentTarget.style.setProperty("--my", ((event.clientY - box.top) / box.height) * 2 - 1);
       },
 
-      turnPage(direction) {
-        const row = this.$refs.pageRow;
-        row.scrollBy({ left: direction * row.clientWidth });
+      untilt(event) {
+        event.currentTarget.style.setProperty("--mx", 0);
+        event.currentTarget.style.setProperty("--my", 0);
+      },
+
+      // Lays the pages of one view flat.
+      settle(view) {
+        this.view = Math.max(0, view);
+        this.leftPage = this.view * 2;
+        this.rightPage = this.single ? this.view : this.view * 2 + 1;
+      },
+
+      // Builds the turning page between this view and the next (1) or previous
+      // (-1) one. Returns false if there is no page that way.
+      async startTurn(direction) {
+        const to = this.view + direction;
+        if (this.turning || to < 0 || to >= this.views) return false;
+        this.turning = true;
+        const low = Math.min(this.view, to); // the earlier of the two views
+        const pages = this.$refs.source.children;
+        const sheet = this.$refs.right.$el;
+        const front = pages[this.single ? low : low * 2 + 1];
+        const back = this.single ? null : pages[(low + 1) * 2];
+        this.pose = window.createLeaf(this.$refs.leaf, front, back, sheet.offsetWidth, sheet.offsetHeight);
+        this.progress = direction > 0 ? 0 : 1;
+        this.pose(this.progress);
+        this.target = { from: this.view, to: to, direction: direction };
+        // Underneath: the left page of the earlier view, the right of the later.
+        this.leftPage = low * 2;
+        this.rightPage = this.single ? low + 1 : (low + 1) * 2 + 1;
+        return true;
+      },
+
+      // Animates the moving page the rest of the way, or back where it came from.
+      swing(complete) {
+        const { from, to, direction } = this.target;
+        const end = (direction > 0) === complete ? 1 : 0;
+        const state = { p: this.progress };
+        this.tween = gsap.to(state, {
+          p: end,
+          duration: 0.3 + 0.7 * Math.abs(end - this.progress),
+          ease: "power1.inOut",
+          onUpdate: () => {
+            this.progress = state.p;
+            this.pose(state.p);
+          },
+          onComplete: () => this.finishTurn(complete ? to : from),
+        });
+      },
+
+      finishTurn(view) {
+        if (this.tween) this.tween.kill();
+        this.tween = null;
+        this.turning = false;
+        this.target = null;
+        if (this.$refs.leaf) this.$refs.leaf.textContent = "";
+        this.settle(view);
+      },
+
+      async turnPage(direction) {
+        if (reducedMotion) {
+          this.settle(Math.min(this.view + direction, this.views - 1));
+          return;
+        }
+        if (await this.startTurn(direction)) this.swing(true);
+      },
+
+      // Dragging (or swiping) a page turns it by hand.
+      dragStart(event) {
+        this.dragged = false;
+        if (reducedMotion || this.turning || event.button !== 0) return;
+        this.drag = { x: event.clientX };
+      },
+
+      async dragMove(event) {
+        if (!this.drag) return;
+        const moved = event.clientX - this.drag.x;
+        if (!this.dragged) {
+          if (Math.abs(moved) < 12) return; // a click, not a drag
+          this.dragged = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          if (!(await this.startTurn(moved < 0 ? 1 : -1))) this.drag = null;
+          return;
+        }
+        if (!this.target) return;
+        const width = this.$refs.right.$el.offsetWidth * 1.4;
+        const amount = Math.min(1, Math.max(0, (-moved * this.target.direction) / width));
+        this.progress = this.target.direction > 0 ? amount : 1 - amount;
+        this.pose(this.progress);
+      },
+
+      dragEnd() {
+        if (!this.drag) return;
+        this.drag = null;
+        if (!this.target) return;
+        const amount = this.target.direction > 0 ? this.progress : 1 - this.progress;
+        this.swing(amount > 0.25);
+      },
+
+      showTab(name) {
+        this.finishTurn(0);
+        this.tab = name;
       },
 
       async openEntry(entry) {
+        if (this.dragged) return; // the end of a drag is not a click
         this.lastFocused = document.activeElement;
         this.selected = entry;
         this.confirmDelete = false;
@@ -224,6 +355,7 @@
           await this.loadItems();
           this.tab = { stamp: "Stamps", ticket: "Tickets", photo: "Photos" }[item.kind];
           this.message = "Added to " + this.tab + ".";
+          this.finishTurn(this.views - 1); // show the new picture
           this.form = emptyForm();
           this.$refs.fileInput.value = "";
         } catch (error) {
@@ -248,6 +380,11 @@
         }
       };
       document.addEventListener("keydown", this.onKey);
+      // Turning a phone changes between one and two pages.
+      narrowScreen.addEventListener("change", () => {
+        this.single = narrowScreen.matches;
+        this.finishTurn(0);
+      });
     },
   };
 })();

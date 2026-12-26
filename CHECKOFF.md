@@ -39,9 +39,16 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 - `wear` is stamps collected divided by all spots. It sets how visible the worn
   cover is and how yellow the pages are.
 - `shrinkToJpeg` draws your picture on a canvas and saves a smaller JPEG.
-- The sideways pages are CSS: `scroll-snap-type` in `style.css`.
+- The book is 3D with plain CSS: `transform-style: preserve-3d` lets the cover,
+  page edges and back each sit at their own depth.
+- Dragging a page uses pointer events; `swing` finishes the turn with GSAP.
 
-**`public/js/map.js`** - Leaflet.
+**`public/js/pageturn.js`** - the page turn. A flat element cannot bend, so the
+page is cut into 10 upright strips. Each is hinged to the one before and turns a
+little, which looks like a curve. Each strip has a front and a back.
+
+**`public/js/map.js`** - Leaflet. The mouse-wheel zoom is our own (`glide`): the
+wheel sets a target zoom and each frame moves part of the way there.
 - `guessCountry` uses the time zone, so no permission pop-up.
 - `updateSpot` adds or changes one pin. `showNearest` sorts spots by distance.
 - It offers `window.SpotMap`, the only way other files touch the map.
@@ -78,7 +85,7 @@ so it is never run as HTML.
 the file's first bytes, limits it to 2 MB and picks its own name.
 
 **How does the carousel work?** A flex row that scrolls sideways with CSS scroll
-snap: the photo strip (`.filmstrip`) and the scrapbook pages (`.book-pages`).
+snap: the photo strip (`.filmstrip`) under the places.
 
 **What is the station sign?** Buttons for the previous and next place in the
 filtered list. `neighbour` wraps round at both ends with `%`.

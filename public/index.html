@@ -241,17 +241,25 @@
   <!-- The scrapbook component's HTML (used by scrapbook.js). -->
   <script type="text/x-template" id="scrapbook-template">
     <div class="scrapbook">
-      <div v-if="!isOpen" class="cover-wrap">
-        <button ref="cover" type="button" class="cover" @click="openBook">
-          <span class="cover-art cover-new"></span>
-          <span class="cover-art cover-worn" :style="{ opacity: wear }"></span>
-          <span class="cover-title">集章之旅<small>{{ username ? username + "'s scrapbook" : "Stamp scrapbook" }}</small></span>
+      <!-- Closed: a thick book you can tip with the mouse. -->
+      <div v-if="!isOpen" class="cover-wrap" @pointermove="tilt" @pointerleave="untilt">
+        <button ref="cover" type="button" class="cover" aria-label="Open the scrapbook" @click="openBook">
+          <span class="book-back"></span>
+          <span class="book-edge book-edge-side"></span>
+          <span class="book-edge book-edge-bottom"></span>
+          <span class="book-first"></span>
+          <span ref="board" class="board">
+            <span class="cover-art cover-new"></span>
+            <span class="cover-art cover-worn" :style="{ opacity: wear }"></span>
+            <span class="cover-title">集章之旅<small>{{ username ? username + "'s scrapbook" : "Stamp scrapbook" }}</small></span>
+            <span class="board-inside"></span>
+          </span>
         </button>
         <p class="cover-hint">{{ collectedIds.length }} stamps. Tap the cover to open.</p>
       </div>
 
       <div v-else ref="book" class="book" :style="{ '--wear': wear }">
-        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
           <div class="d-flex gap-2" role="group" aria-label="Scrapbook sections">
             <button v-for="name in tabs" :key="name" type="button" class="btn btn-jump"
                     :class="{ active: tab === name }" :aria-pressed="tab === name" @click="showTab(name)">{{ name }}</button>
@@ -259,20 +267,28 @@
           <button type="button" class="btn btn-jump" @click="closeBook">Close book</button>
         </div>
 
-        <div ref="pageRow" class="book-pages" tabindex="0" aria-label="Scrapbook pages, scroll sideways">
-          <div v-for="(page, number) in pages" :key="tab + number" class="book-page">
-            <p v-if="!page.length" class="text-secondary text-center mt-5">{{ emptyText }}</p>
-            <button v-for="entry in page" :key="entry.key" type="button" class="entry" :class="{ print: entry.itemId }" @click="openEntry(entry)">
-              <img :src="entry.image" :alt="entry.title">
-              <span>{{ entry.title }}</span>
-            </button>
-            <span class="page-number">{{ number + 1 }}</span>
+        <div class="stand" @pointermove="tilt" @pointerleave="untilt">
+          <div ref="volume" class="volume" :class="{ single: single }" tabindex="0"
+               aria-label="Scrapbook. Arrow keys or drag to turn the page."
+               :style="{ '--read': views > 1 ? view / (views - 1) : 0 }"
+               @keydown.left.self.prevent="turnPage(-1)" @keydown.right.self.prevent="turnPage(1)"
+               @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd">
+            <scrap-page v-if="!single" ref="left" class="sheet sheet-left" :entries="pages[leftPage] || []" :number="leftPage" :empty-text="emptyText" @open="openEntry"></scrap-page>
+            <scrap-page ref="right" class="sheet sheet-right" :entries="pages[rightPage] || []" :number="rightPage" :empty-text="emptyText" @open="openEntry"></scrap-page>
+            <!-- pageturn.js fills this while a page is moving. -->
+            <div v-show="turning" ref="leaf" class="leaf" aria-hidden="true" inert></div>
           </div>
         </div>
 
-        <div class="d-flex justify-content-center gap-2 mt-2">
-          <button type="button" class="btn btn-jump" aria-label="Previous page" @click="turnPage(-1)">‹</button>
-          <button type="button" class="btn btn-jump" aria-label="Next page" @click="turnPage(1)">›</button>
+        <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+          <button type="button" class="btn btn-jump" aria-label="Previous page" :disabled="view === 0" @click="turnPage(-1)">‹</button>
+          <span class="where" aria-live="polite">{{ view + 1 }} of {{ views }}</span>
+          <button type="button" class="btn btn-jump" aria-label="Next page" :disabled="view >= views - 1" @click="turnPage(1)">›</button>
+        </div>
+
+        <!-- Every page, not shown: the turning page is copied from here. -->
+        <div ref="source" class="page-source" hidden>
+          <scrap-page v-for="(page, number) in pages" :key="tab + number" :entries="page" :number="number" :empty-text="emptyText"></scrap-page>
         </div>
 
         <details class="add-box mt-3">
@@ -317,6 +333,18 @@
     </div>
   </script>
 
+  <!-- One page of the scrapbook (used by scrapbook.js). -->
+  <script type="text/x-template" id="page-template">
+    <div class="book-page">
+      <p v-if="!entries.length" class="page-empty">{{ emptyText }}</p>
+      <button v-for="entry in entries" :key="entry.key" type="button" class="entry" :class="{ print: entry.itemId }" @click="$emit('open', entry)">
+        <img :src="entry.image" :alt="entry.title" draggable="false">
+        <span>{{ entry.title }}</span>
+      </button>
+      <span class="page-number">{{ number + 1 }}</span>
+    </div>
+  </script>
+
   <!-- The 3D stamp shown after collecting (stamp3d.js). -->
   <div id="reward" role="dialog" aria-modal="true" aria-labelledby="reward-title" hidden>
     <canvas id="reward-canvas" aria-hidden="true"></canvas>
@@ -343,6 +371,7 @@
   <script src="https://cdn.jsdelivr.net/npm/vue@3.5.47/dist/vue.global.prod.js"></script>
   <script src="js/map.js"></script>
   <script src="js/stamp-art.js"></script>
+  <script src="js/pageturn.js"></script>
   <script src="js/scrapbook.js"></script>
   <script src="js/app.js"></script>
   <script src="js/animations.js"></script>
