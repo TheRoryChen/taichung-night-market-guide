@@ -52,7 +52,7 @@
   window.ScrapbookComponent = {
     template: "#scrapbook-template",
     components: { "scrap-page": ScrapPage },
-    props: ["username", "spots", "collectedIds"],
+    props: ["username", "spots", "collectedIds", "visits"],
 
     data() {
       return {
@@ -100,12 +100,17 @@
         const scannedIds = scans.map((entry) => entry.spotId);
         const collected = this.spots
           .filter((spot) => this.collectedIds.includes(spot._id) && !scannedIds.includes(spot._id))
-          .map((spot) => ({
-            key: spot._id,
-            title: spot.localName,
-            note: spot.englishName + " · " + spot.stampLocation,
-            image: window.StampArt.url(spot),
-          }));
+          .map((spot) => {
+            const visit = this.visits[spot._id] || {};
+            const place = spot.englishName + " · " + spot.stampLocation;
+            return {
+              key: spot._id,
+              title: spot.localName,
+              date: visit.date,
+              note: visit.note ? visit.note + " (" + place + ")" : place,
+              image: window.StampArt.url(spot),
+            };
+          });
         return collected.concat(scans);
       },
 

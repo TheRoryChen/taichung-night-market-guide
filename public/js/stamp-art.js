@@ -1,6 +1,7 @@
 // stamp-art.js
 // Responsible for the picture of each stamp. If the spot has a scan in
-// images/stamps/ we use it. Otherwise we draw our own round design on a canvas,
+// images/stamps/ we use it, after removing the white paper around the ink.
+// Otherwise we draw our own round design on a canvas,
 // so no real stamp artwork is copied: the name around the ring, a small picture
 // for the kind of place, and patchy ink like a real rubber stamp.
 
@@ -161,10 +162,85 @@
     return canvas.toDataURL("image/png");
   }
 
+  // ---------- Your own scans ----------
+
+  const cleaned = {}; // file name -> the scan without its paper
+
+  // Turns paper see-through and crops to a square around the ink.
+  function removePaper(image) {
+    const scale = Math.min(1, 900 / Math.max(image.width, image.height));
+    const width = Math.round(image.width * scale);
+    const height = Math.round(image.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.fillStyle = "#fff"; // so an already see-through PNG counts as paper
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+    const picture = context.getImageData(0, 0, width, height);
+    const data = picture.data;
+
+    // The paper colour: per channel, the value that 70% of pixels are below.
+    const paper = [0, 1, 2].map((channel) => {
+      const values = [];
+      for (let i = channel; i < data.length; i += 4 * 7) values.push(data[i]);
+      values.sort((a, b) => a - b);
+      return Math.max(1, values[Math.floor(values.length * 0.7)]);
+    });
+
+    const inRow = new Array(height).fill(0);
+    const inColumn = new Array(width).fill(0);
+    for (let i = 0; i < data.length; i += 4) {
+      // How much darker than paper is this pixel, in its darkest colour?
+      let darkness = 0;
+      for (let c = 0; c < 3; c++) darkness = Math.max(darkness, (paper[c] - data[i + c]) / paper[c]);
+      const ink = Math.min(1, Math.max(0, (darkness - 0.14) / 0.3));
+      data[i + 3] = Math.round(ink * 255);
+      if (ink > 0.5) {
+        inRow[Math.floor(i / 4 / width)]++;
+        inColumn[(i / 4) % width]++;
+      }
+    }
+    context.putImageData(picture, 0, 0);
+
+    // Where the ink starts and ends. Rows with only a speck or two do not count.
+    const first = (counts) => counts.findIndex((count) => count > counts.length * 0.008);
+    const last = (counts) => counts.length - 1 - first([...counts].reverse());
+    const [left, right, top, bottom] = [first(inColumn), last(inColumn), first(inRow), last(inRow)];
+    if (left < 0 || top < 0) return image.src; // no ink found: show it as it is
+
+    const side = Math.max(right - left, bottom - top) * 1.06;
+    const square = document.createElement("canvas");
+    square.width = SIZE;
+    square.height = SIZE;
+    const zoom = SIZE / side;
+    square.getContext("2d").drawImage(canvas, MID - ((left + right) / 2) * zoom, MID - ((top + bottom) / 2) * zoom, width * zoom, height * zoom);
+    return square.toDataURL("image/png");
+  }
+
+  function prepareScan(file) {
+    return new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => {
+        cleaned[file] = removePaper(image);
+        resolve();
+      };
+      image.onerror = () => resolve(); // the drawn design is used instead
+      image.src = "images/stamps/" + file;
+    });
+  }
+
   window.StampArt = {
+    // Cleans any scans not yet cleaned. app.js waits for this before it shows
+    // the spots, so url() can simply answer.
+    prepare: function (spots) {
+      const files = spots.map((spot) => spot.scanFile).filter((file) => file && !cleaned[file]);
+      return Promise.all(files.map(prepareScan));
+    },
     url: function (spot) {
-      if (spot.hasScan) {
-        return "images/stamps/" + spot._id + ".png";
+      if (spot.scanFile && cleaned[spot.scanFile]) {
+        return cleaned[spot.scanFile];
       }
       if (!drawn[spot._id]) {
         drawn[spot._id] = draw(spot);

@@ -92,6 +92,7 @@ NeDB: `spots.db`, `passports.db`, and new `scrapbook.db`. Seed spots move to `se
 | `POST /api/spots/:id/ink` | Ink report |
 | `GET /api/passport/:username` | Collected spots and points |
 | `POST /api/passport/collect` | Collect or remove a stamp |
+| `POST /api/passport/visit` | Save the date and note for a collected stamp |
 | `GET /api/scrapbook/:username` | That person's items |
 | `POST /api/scrapbook` | Upload one image with `username`, `kind`, `title`, `note`, optional `spotId` |
 | `DELETE /api/scrapbook/:id` | Remove an item and its file (`?username=` must match the owner) |

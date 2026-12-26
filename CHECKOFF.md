@@ -20,7 +20,7 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 **`server.js`** - the backend.
 - `seedIfEmpty` copies `seed/spots.json` into the database on first start.
 - `cleanText` checks every text input is a string of the right length.
-- Seven routes: list spots, report ink, read passport, collect, list scrapbook,
+- Eight routes: list spots, report ink, read passport, collect, save a visit, list scrapbook,
   upload, delete.
 - `isJpeg` reads the first three bytes of an upload, because a file name can lie.
 - The last `app.use` with four arguments is the error handler.
@@ -46,6 +46,15 @@ browser (Vue)  --- fetch --->  server.js (Express)  --->  data/*.db (NeDB)
 **`public/js/pageturn.js`** - the page turn. A flat element cannot bend, so the
 page is cut into 10 upright strips. Each is hinged to the one before and turns a
 little, which looks like a curve. Each strip has a front and a back.
+
+**`public/js/share.js`** - the passport picture. It draws the title, your score
+and your stamps on a canvas, then turns the canvas into a PNG to download.
+
+**Visit date and note** - kept in the passport as `visits`, one entry per spot.
+The server checks the date is a real day and not in the future (`cleanDate`).
+
+**Your scans** - `removePaper` in `stamp-art.js` finds the paper colour, makes
+pixels close to it see-through, and crops to the ink.
 
 **`public/js/map.js`** - Leaflet. The mouse-wheel zoom is our own (`glide`): the
 wheel sets a target zoom and each frame moves part of the way there.

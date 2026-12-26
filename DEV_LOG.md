@@ -996,6 +996,18 @@ The page worked but looked like plain cards, with no pictures of the places.
 - Added more stamps to the demo so it has pages to turn.
 - The sideways pages are gone, so the CSS carousel requirement now rests on the photo strip.
 
+## Visit notes, passport picture and stamp scans (2026-12-26)
+
+**Prompt:** "I want one 3 and 5" (from the suggestions: visit date and note on each stamp, a shareable picture of the passport, and my own stamp scans)
+
+**Problem:** A stamp did not record when or how I got it, there was nothing to share, and a phone photo of a stamp would have shown as a white rectangle.
+
+**Solving:**
+- The passport stores a date and note per stamp, with a new route `POST /api/passport/visit`.
+- `share.js` draws the passport on a canvas, to download or share.
+- `stamp-art.js` removes the paper from a scan and crops to the ink. Scans can be `.jpg` or `.png`.
+- Tested with a fake scan. My own scans are still to be added.
+
 ## Local AI
 
 <!-- To be filled in by me: notes on the local model work (opencode + Ollama). -->

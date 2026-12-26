@@ -3,7 +3,7 @@
 //   1. Three NeDB databases in ./data/: spots, passports and scrapbook items
 //   2. Seeding the spots from seed/spots.json when the database is empty
 //   3. Serving the frontend from ./public and uploaded photos from ./data/uploads
-//   4. The seven REST API routes the Vue app talks to
+//   4. The eight REST API routes the Vue app talks to
 //
 // Known limitation: Render's free tier has no persistent disk, so ./data/ is
 // wiped on restart or after idle time. Spots are re-seeded; ink reports,
@@ -83,7 +83,7 @@ async function seedDemoIfEmpty() {
 
   const seedDir = path.join(__dirname, "seed");
   const demo = JSON.parse(fs.readFileSync(path.join(seedDir, "demo.json"), "utf8"));
-  await passportsDb.insertAsync({ username: demo.username, collectedSpotIds: demo.collectedSpotIds });
+  await passportsDb.insertAsync({ username: demo.username, collectedSpotIds: demo.collectedSpotIds, visits: demo.visits });
   for (const item of demo.items) {
     const fileName = crypto.randomUUID() + ".jpg";
     await fs.promises.copyFile(path.join(seedDir, "demo", item.file), path.join(UPLOAD_DIR, fileName));
@@ -122,9 +122,11 @@ function cleanUsername(rawUsername) {
   return cleanText(rawUsername, 1, MAX_USERNAME_LENGTH);
 }
 
+// The file name of this spot's scanned stamp, or null if there is none.
 // Checked on every request, so a scan added while the server runs shows up.
-function hasScan(spotId) {
-  return fs.existsSync(path.join(__dirname, "public", "images", "stamps", spotId + ".png"));
+function findScan(spotId) {
+  const names = [".png", ".jpg", ".jpeg"].map((ending) => spotId + ending);
+  return names.find((name) => fs.existsSync(path.join(__dirname, "public", "images", "stamps", name))) || null;
 }
 
 async function findSpot(spotId) {
@@ -134,34 +136,51 @@ async function findSpot(spotId) {
   return spotsDb.findOneAsync({ _id: spotId });
 }
 
+// A visit date looks like 2026-12-26. It must be a real day, and not in the
+// future (one day of slack, because Taiwan is ahead of the server's clock).
+function cleanDate(rawDate) {
+  if (typeof rawDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    return null;
+  }
+  const day = new Date(rawDate + "T00:00:00Z");
+  // JavaScript turns 30 February into 2 March, so check it comes back the same.
+  if (Number.isNaN(day.getTime()) || !day.toISOString().startsWith(rawDate)) {
+    return null;
+  }
+  return day.getTime() <= Date.now() + 24 * 60 * 60 * 1000 ? rawDate : null;
+}
+
 // Points are not stored. We work them out every time, so they can never get out
-// of step with the collected stamps.
-function buildPassportResponse(username, collectedSpotIds) {
+// of step with the collected stamps. "visits" holds the date and note of each.
+function buildPassportResponse(username, passport) {
   return {
     username: username,
-    collectedSpotIds: collectedSpotIds,
-    points: collectedSpotIds.length * POINTS_PER_STAMP,
+    collectedSpotIds: passport.collectedSpotIds,
+    visits: passport.visits || {},
+    points: passport.collectedSpotIds.length * POINTS_PER_STAMP,
   };
 }
 
 // No passport in the database simply means nothing collected yet.
-async function getCollectedSpotIds(username) {
+async function getPassport(username) {
   const passport = await passportsDb.findOneAsync({ username: username });
-  if (passport) {
-    return passport.collectedSpotIds;
-  }
-  return [];
+  return passport || { collectedSpotIds: [], visits: {} };
 }
 
 // Collecting a stamp that is already collected removes it (and vice versa).
 // We change just this one stamp ($addToSet / $pull) instead of saving the whole
 // list. Saving the whole list lost stamps when two requests arrived together,
 // because the second one overwrote the first.
-async function toggleStamp(username, spotId) {
-  const collected = await getCollectedSpotIds(username);
-  const change = collected.includes(spotId)
-    ? { $pull: { collectedSpotIds: spotId } }
-    : { $addToSet: { collectedSpotIds: spotId } };
+// A new stamp remembers the day; removing a stamp also forgets its note.
+async function toggleStamp(username, spotId, date) {
+  const collected = (await getPassport(username)).collectedSpotIds;
+  let change;
+  if (collected.includes(spotId)) {
+    change = { $pull: { collectedSpotIds: spotId }, $unset: { ["visits." + spotId]: true } };
+  } else {
+    change = { $addToSet: { collectedSpotIds: spotId } };
+    if (date) change.$set = { ["visits." + spotId]: { date: date, note: "" } };
+  }
   // upsert: true creates the passport on the first stamp.
   await passportsDb.updateAsync({ username: username }, change, { upsert: true });
 }
@@ -213,7 +232,7 @@ const upload = multer({
 app.get("/api/spots", async (req, res) => {
   const spots = await spotsDb.findAsync({}).sort({ country: 1, englishName: 1 });
   for (const spot of spots) {
-    spot.hasScan = hasScan(spot._id);
+    spot.scanFile = findScan(spot._id);
   }
   res.json(spots);
 });
@@ -238,7 +257,7 @@ app.post("/api/spots/:id/ink", async (req, res) => {
     { returnUpdatedDocs: true }
   );
   const updated = result.affectedDocuments;
-  updated.hasScan = hasScan(updated._id);
+  updated.scanFile = findScan(updated._id);
   res.json(updated);
 });
 
@@ -253,8 +272,7 @@ app.get("/api/passport/:username", async (req, res) => {
     return res.status(400).json({ error: USERNAME_ERROR });
   }
 
-  const collectedSpotIds = await getCollectedSpotIds(username);
-  res.json(buildPassportResponse(username, collectedSpotIds));
+  res.json(buildPassportResponse(username, await getPassport(username)));
 });
 
 app.post("/api/passport/collect", async (req, res) => {
@@ -269,9 +287,37 @@ app.post("/api/passport/collect", async (req, res) => {
     return res.status(404).json({ error: "Spot not found" });
   }
 
-  await toggleStamp(username, spot._id);
-  const newIds = await getCollectedSpotIds(username);
-  res.json(buildPassportResponse(username, newIds));
+  // The date is optional. The browser sends it because it knows your time zone.
+  await toggleStamp(username, spot._id, cleanDate(body.date));
+  res.json(buildPassportResponse(username, await getPassport(username)));
+});
+
+// Saves when you got a stamp and a short note about it.
+app.post("/api/passport/visit", async (req, res) => {
+  const body = req.body || {};
+  const username = cleanUsername(body.username);
+  if (!username) {
+    return res.status(400).json({ error: USERNAME_ERROR });
+  }
+  const spot = await findSpot(body.spotId);
+  if (!spot) {
+    return res.status(404).json({ error: "Spot not found" });
+  }
+  const date = cleanDate(body.date);
+  if (!date) {
+    return res.status(400).json({ error: "date must be a real day, not in the future" });
+  }
+  const note = cleanText(body.note || "", 0, MAX_NOTE_LENGTH);
+  if (note === null) {
+    return res.status(400).json({ error: "note must be at most " + MAX_NOTE_LENGTH + " characters" });
+  }
+  const passport = await getPassport(username);
+  if (!passport.collectedSpotIds.includes(spot._id)) {
+    return res.status(400).json({ error: "Collect this stamp first" });
+  }
+
+  await passportsDb.updateAsync({ username: username }, { $set: { ["visits." + spot._id]: { date: date, note: note } } });
+  res.json(buildPassportResponse(username, await getPassport(username)));
 });
 
 // ---------------------------------------------------------------------------

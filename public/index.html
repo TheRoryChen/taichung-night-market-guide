@@ -141,6 +141,15 @@
                     :disabled="busySpotId === selected._id" @click="toggleCollect(selected)">
               {{ isCollected(selected) ? "✓ Collected (tap to remove)" : "Stamp it" }}
             </button>
+            <details v-if="isCollected(selected)" class="visit">
+              <summary>{{ visits[selected._id] ? "Visited " + visits[selected._id].date : "Add a date and note" }}<span v-if="visits[selected._id] && visits[selected._id].note">: {{ visits[selected._id].note }}</span></summary>
+              <form @submit.prevent="saveVisit(selected)">
+                <label class="form-label w-100 mb-1">Date <input v-model="visitDraft.date" type="date" class="form-control" :max="today" required></label>
+                <label class="form-label w-100 mb-1">Note <input v-model="visitDraft.note" class="form-control" maxlength="200" placeholder="Who you went with, where the desk was"></label>
+                <p class="small mb-1">Anyone with your nickname can read this.</p>
+                <button type="submit" class="btn btn-jump w-100">Save visit</button>
+              </form>
+            </details>
             <div class="ticket-actions">
               <select class="form-select report" :aria-label="'Report ink at ' + selected.englishName" @change="reportInk(selected, $event)">
                 <option value="">Report ink…</option>
@@ -185,7 +194,7 @@
       <div class="container">
         <h2>Your scrapbook</h2>
         <p class="hint">Want to see a filled one? Use the nickname <strong>demo</strong>.</p>
-        <scrapbook-book :username="username" :spots="spots" :collected-ids="collectedIds"></scrapbook-book>
+        <scrapbook-book :username="username" :spots="spots" :collected-ids="collectedIds" :visits="visits"></scrapbook-book>
       </div>
     </section>
 
@@ -203,6 +212,17 @@
             <strong>{{ rank.name }}</strong><span>{{ rank.needed ? rank.needed + " stamps" : "Where everyone starts" }}</span>
           </li>
         </ul>
+        <div v-if="username" class="share mb-4">
+          <button type="button" class="btn btn-stamp" :disabled="!collectedIds.length" @click="makePicture">Make a picture of my passport</button>
+          <span v-if="!collectedIds.length" class="ms-2">Collect a stamp first.</span>
+          <div v-if="picture" class="share-result">
+            <img :src="picture.url" :alt="'Passport picture for ' + username">
+            <div class="d-flex gap-2 mt-2">
+              <a class="btn btn-jump" :href="picture.url" download="stamp-trail-passport.png">Download</a>
+              <button v-if="picture.canShare" type="button" class="btn btn-jump" @click="sharePicture">Share</button>
+            </div>
+          </div>
+        </div>
         <div class="booklet">
           <div v-for="page in passportPages" :key="page.country" class="booklet-page">
             <h3>{{ page.country }} <span>{{ page.have }} of {{ page.spots.length }}</span></h3>
@@ -340,6 +360,7 @@
       <button v-for="entry in entries" :key="entry.key" type="button" class="entry" :class="{ print: entry.itemId }" @click="$emit('open', entry)">
         <img :src="entry.image" :alt="entry.title" draggable="false">
         <span>{{ entry.title }}</span>
+        <small v-if="entry.date && !entry.itemId">{{ entry.date }}</small>
       </button>
       <span class="page-number">{{ number + 1 }}</span>
     </div>
@@ -373,6 +394,7 @@
   <script src="js/stamp-art.js"></script>
   <script src="js/pageturn.js"></script>
   <script src="js/scrapbook.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/app.js"></script>
   <script src="js/animations.js"></script>
   <script type="module" src="js/globe.js"></script>

@@ -118,6 +118,13 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
 .ink-Good { color: var(--moss); }
 .ink-Faded { color: var(--amber); }
 .ink-Dry, .ink-Missing { color: var(--vermilion-deep); }
+/* With the visit form open the ticket needs the whole height of the stage. */
+@media (min-width: 992px) { .ticket:has(.visit[open]) { max-height: calc(100% - 3rem); z-index: 4; } }
+.visit { margin-top: 0.6rem; }
+.visit summary { font-weight: 700; overflow-wrap: anywhere; }
+.visit form { padding-top: 0.5rem; }
+.share-result img { display: block; width: min(360px, 100%); margin-top: 1rem; box-shadow: 0 18px 40px rgba(20, 10, 10, 0.35); }
+.entry small { line-height: 1; color: #6B7088; }
 .ticket-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
 .ticket-actions > * { flex: 1 1 auto; width: auto; }
 .ticket-note { margin: 0.6rem 0 0; font-size: 0.75rem; }
@@ -282,7 +289,7 @@ a:focus-visible, button:focus-visible, .stage:focus-visible, .filmstrip:focus-vi
   #stamp-map { position: relative; flex: 1; min-height: 240px; }
   .leaflet-left { left: 0; }
 
-  .stage { height: auto; min-height: 0; display: flex; flex-direction: column; }
+  .stage { height: auto; min-height: 0; max-height: none; display: flex; flex-direction: column; }
   .stage-photos { position: relative; inset: auto; height: 46vh; min-height: 300px; transform: none !important; }
   .stage::after, .vertical-name { display: none; }
   .station-sign { position: relative; order: 2; left: auto; bottom: auto; translate: none; width: 100%; border-radius: 0; }

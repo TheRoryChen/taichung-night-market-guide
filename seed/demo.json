@@ -33,5 +33,31 @@
       "spotId": null,
       "file": "photo.jpg"
     }
-  ]
+  ],
+  "visits": {
+    "tw-taipei-station": {
+      "date": "2026-10-03",
+      "note": "Sample note for the demo."
+    },
+    "tw-taichung-station": {
+      "date": "2026-10-10",
+      "note": ""
+    },
+    "tw-tainan-station": {
+      "date": "2026-10-17",
+      "note": ""
+    },
+    "tw-kaohsiung-station": {
+      "date": "2026-10-18",
+      "note": ""
+    },
+    "jp-kyoto-station": {
+      "date": "2026-11-07",
+      "note": ""
+    },
+    "kr-gyeongbokgung": {
+      "date": "2026-11-21",
+      "note": ""
+    }
+  }
 }

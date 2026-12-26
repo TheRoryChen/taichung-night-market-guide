@@ -55,6 +55,10 @@ const app = Vue.createApp({
       username: "",
       nicknameDraft: "",
       collectedIds: [],
+      visits: {}, // spot id -> { date, note }
+      visitDraft: { date: "", note: "" }, // what is typed on the ticket
+      removeAskedFor: "", // spot whose removal needs a second tap
+      picture: null, // the passport picture, once made
       busySpotId: "", // stops a double click sending "collect" twice
 
       notice: "",
@@ -64,6 +68,18 @@ const app = Vue.createApp({
   },
 
   computed: {
+    today() {
+      return this.localDate(new Date(this.now));
+    },
+    // Changes when another place or a newly saved visit should fill the form.
+    visitKey() {
+      const id = this.selected ? this.selected._id : "";
+      return id + JSON.stringify(this.visits[id] || null);
+    },
+    // Changes when the passport picture is out of date.
+    pictureKey() {
+      return this.username + this.collectedIds.join();
+    },
     // The chosen place, or the first one that passes the filters.
     selected() {
       const chosen = this.filteredSpots.find((spot) => spot._id === this.selectedId);
@@ -114,6 +130,17 @@ const app = Vue.createApp({
   },
 
   watch: {
+    visitKey: {
+      immediate: true,
+      handler() {
+        const saved = this.selected && this.visits[this.selected._id];
+        this.visitDraft = { date: saved ? saved.date : this.today, note: saved ? saved.note : "" };
+      },
+    },
+    pictureKey() {
+      this.clearPicture();
+    },
+
     // Keep the photo strip showing the chosen place.
     selected(spot, before) {
       if (!spot || (before && before._id === spot._id)) return;
@@ -131,7 +158,9 @@ const app = Vue.createApp({
 
     async loadSpots() {
       try {
-        this.spots = await callApi("/api/spots");
+        const spots = await callApi("/api/spots");
+        await window.StampArt.prepare(spots);
+        this.spots = spots;
         this.loadError = false;
         window.SpotMap.setSpots(this.spots);
       } catch (error) {
@@ -152,6 +181,7 @@ const app = Vue.createApp({
         const passport = await callApi("/api/passport/" + encodeURIComponent(name));
         this.username = passport.username;
         this.collectedIds = passport.collectedSpotIds;
+        this.visits = passport.visits;
         localStorage.setItem(NICKNAME_KEY, passport.username);
         if (quiet !== true) this.showNotice("Passport opened for " + passport.username + ".", false);
       } catch (error) {
@@ -169,15 +199,23 @@ const app = Vue.createApp({
         this.$refs.nicknameInput.focus();
         return;
       }
+      const saved = this.visits[spot._id];
+      if (this.isCollected(spot) && saved && saved.note && this.removeAskedFor !== spot._id) {
+        this.removeAskedFor = spot._id;
+        this.showNotice("Tap again to remove the stamp and its note.", true);
+        return;
+      }
+      this.removeAskedFor = "";
       this.busySpotId = spot._id;
       this.selectedId = spot._id;
       try {
-        const passport = await postJson("/api/passport/collect", { username: this.username, spotId: spot._id });
+        const passport = await postJson("/api/passport/collect", { username: this.username, spotId: spot._id, date: this.localDate(new Date()) });
         // Change only this stamp: answers to two quick clicks can arrive in
         // either order, and the older one would undo the newer.
         const isNew = passport.collectedSpotIds.includes(spot._id);
         const others = this.collectedIds.filter((id) => id !== spot._id);
         this.collectedIds = isNew ? others.concat(spot._id) : others;
+        this.keepVisit(spot, passport.visits[spot._id]);
         this.showNotice((isNew ? "Collected " : "Removed ") + spot.englishName + ".", false);
         // The reward only plays for a new stamp.
         if (isNew && window.StampReward) {
@@ -187,6 +225,61 @@ const app = Vue.createApp({
         this.showNotice(error.message, true);
       }
       this.busySpotId = "";
+    },
+
+    // The day in the visitor's own time zone, written 2026-12-26.
+    localDate(day) {
+      const two = (number) => String(number).padStart(2, "0");
+      return day.getFullYear() + "-" + two(day.getMonth() + 1) + "-" + two(day.getDate());
+    },
+
+    keepVisit(spot, visit) {
+      const visits = { ...this.visits };
+      if (visit) visits[spot._id] = visit;
+      else delete visits[spot._id];
+      this.visits = visits;
+    },
+
+    async saveVisit(spot) {
+      try {
+        const passport = await postJson("/api/passport/visit", {
+          username: this.username, spotId: spot._id, date: this.visitDraft.date, note: this.visitDraft.note,
+        });
+        this.keepVisit(spot, passport.visits[spot._id]);
+        this.showNotice("Saved your visit to " + spot.englishName + ".", false);
+      } catch (error) {
+        this.showNotice(error.message, true);
+      }
+    },
+
+    clearPicture() {
+      if (this.picture) URL.revokeObjectURL(this.picture.url);
+      this.picture = null;
+    },
+
+    async makePicture() {
+      try {
+        const collected = this.spots.filter((spot) => this.isCollected(spot));
+        const blob = await window.PassportPicture.make({
+          username: this.username, points: this.points, rank: this.rankName, total: this.spots.length,
+          images: collected.map((spot) => this.stampImage(spot)),
+        });
+        const file = new File([blob], "stamp-trail-passport.png", { type: "image/png" });
+        this.clearPicture();
+        // Phones can hand a file straight to other apps; most computers cannot.
+        const canShare = !!navigator.canShare && navigator.canShare({ files: [file] });
+        this.picture = { url: URL.createObjectURL(blob), file: file, canShare: canShare };
+      } catch (error) {
+        this.showNotice(error.message, true);
+      }
+    },
+
+    async sharePicture() {
+      try {
+        await navigator.share({ files: [this.picture.file], title: "My Stamp Trail passport" });
+      } catch (error) {
+        if (error.name !== "AbortError") this.showNotice("Sharing did not work. Use Download instead.", true);
+      }
     },
 
     async reportInk(spot, event) {
