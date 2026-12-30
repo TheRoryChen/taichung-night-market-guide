@@ -36,6 +36,7 @@
     }
     return blob;
   }
+  window.shrinkToJpeg = shrinkToJpeg; // app.js uses it for the picture of a stamp
 
   const narrowScreen = window.matchMedia("(max-width: 767px)");
 
@@ -127,6 +128,7 @@
           scribble: item.note, // what is written beside it on the page
           image: item.imageUrl,
           day: item.date,
+          photo: item.kind === "stamp" ? this.photoOf(item.spotId) : null,
         }));
 
         // A drawn stamp for each collected spot they have not scanned themselves.
@@ -144,6 +146,8 @@
               scribble: visit.note,
               image: window.StampArt.url(spot),
               day: visit.date,
+              photo: visit.photoUrl,
+              canAddPhoto: true,
             };
           });
 
@@ -196,6 +200,12 @@
     },
 
     methods: {
+      // The picture taken when this place was stamped, if there is one.
+      photoOf(spotId) {
+        const visit = this.visits[spotId];
+        return visit ? visit.photoUrl : null;
+      },
+
       async loadItems() {
         if (!this.username) {
           this.items = [];

@@ -142,7 +142,7 @@
               {{ isCollected(selected) ? "✓ Collected (tap to remove)" : "Stamp it" }}
             </button>
             <details v-if="isCollected(selected)" class="visit">
-              <summary>{{ visits[selected._id] ? "Visited " + visits[selected._id].date : "Add a date and note" }}<span v-if="visits[selected._id] && visits[selected._id].note">: {{ visits[selected._id].note }}</span></summary>
+              <summary>{{ visits[selected._id] && visits[selected._id].date ? "Visited " + visits[selected._id].date : "Add a date and note" }}<span v-if="visits[selected._id] && visits[selected._id].note">: {{ visits[selected._id].note }}</span></summary>
               <form @submit.prevent="saveVisit(selected)">
                 <label class="form-label w-100 mb-1">Date <input v-model="visitDraft.date" type="date" class="form-control" :max="today" required></label>
                 <label class="form-label w-100 mb-1">Note <input v-model="visitDraft.note" class="form-control" maxlength="200" placeholder="Who you went with, where the desk was"></label>
@@ -157,6 +157,10 @@
               </select>
               <button type="button" class="btn btn-jump" @click="locate(selected)">Show on map</button>
               <a class="btn btn-jump maps" :href="googleMapsUrl(selected)" target="_blank" rel="noopener">Google Maps</a>
+              <label v-if="isCollected(selected)" class="btn btn-jump photo-pick">
+                {{ visits[selected._id] && visits[selected._id].photoUrl ? "Change picture" : "Add a picture" }}
+                <input type="file" class="visually-hidden" accept="image/*" :disabled="busySpotId === selected._id" @change="changePhoto(selected, $event)">
+              </label>
             </div>
             <p class="ticket-note">Check before you go: details may be out of date.
               <span v-if="photoOf(selected)">Photo: <a :href="photoOf(selected).page" target="_blank" rel="noopener">{{ photoOf(selected).artist }}</a>, {{ photoOf(selected).licence }}.</span></p>
@@ -197,6 +201,21 @@
         </div>
       </div>
     </section>
+
+    <!-- Asks for a picture before stamping. -->
+    <dialog ref="photoAsk" class="photo-ask" aria-labelledby="ask-title" @close="closeAsk">
+      <template v-if="asking.spot">
+        <h2 id="ask-title" class="h4">Add a picture of <span :lang="langOf(asking.spot)">{{ asking.spot.localName }}</span></h2>
+        <p>Tap this stamp in your scrapbook to see it again.</p>
+        <img v-if="asking.preview" :src="asking.preview" alt="The picture you chose">
+        <label class="btn btn-jump photo-pick w-100">{{ asking.preview ? "Choose another" : "Choose a picture" }}
+          <input type="file" class="visually-hidden" accept="image/*" @change="choosePhoto"></label>
+        <p v-if="asking.error" class="ask-error" role="alert">{{ asking.error }}</p>
+        <button type="button" class="btn btn-stamp btn-lg w-100" @click="stampNow">{{ asking.blob ? "Stamp it" : "Stamp without a picture" }}</button>
+        <button type="button" class="btn btn-link w-100" @click="$refs.photoAsk.close()">Cancel</button>
+        <p class="small mb-0">Anyone with your nickname can see this picture.</p>
+      </template>
+    </dialog>
 
     <section id="scrapbook">
       <div class="container">
@@ -350,10 +369,14 @@
       <!-- One item, large. -->
       <div v-if="selected" class="viewer" role="dialog" aria-modal="true" :aria-label="selected.title" @click.self="closeEntry">
         <div class="viewer-card">
-          <img :src="selected.image" :alt="selected.title">
+          <div class="viewer-picture">
+            <img :src="selected.photo || selected.image" :alt="selected.photo ? 'Your picture of ' + selected.title : selected.title">
+            <img v-if="selected.photo" class="viewer-stamp" :src="selected.image" alt="">
+          </div>
           <h3 class="h5 mt-2 mb-0">{{ selected.title }}</h3>
           <p v-if="selected.date" class="small text-secondary mb-0">{{ selected.date }}</p>
           <p v-if="selected.note" class="mb-0">{{ selected.note }}</p>
+          <p v-if="selected.canAddPhoto && !selected.photo" class="small mb-0">No picture yet. Add one on its ticket in The places.</p>
           <div class="d-flex gap-2 mt-2 justify-content-center">
             <button ref="closeViewer" type="button" class="btn btn-jump" @click="closeEntry">Close</button>
             <button v-if="selected.itemId" type="button" class="btn btn-stamp" @click="removeEntry">{{ confirmDelete ? "Tap again to delete" : "Delete" }}</button>
@@ -371,6 +394,7 @@
       <button v-for="entry in entries" :key="entry.key" type="button" class="entry" :style="entry.look"
               :class="['kind-' + entry.kind, entry.tape, { print: entry.itemId }]" @click="$emit('open', entry)">
         <span class="stuck"><img :src="entry.image" :alt="entry.title" draggable="false"></span>
+        <img v-if="entry.photo" class="peek" :src="entry.photo" alt="Has a picture" draggable="false">
         <span class="caption">{{ entry.title }}<span v-if="entry.date">, {{ entry.date }}</span></span>
         <span v-if="entry.scribble" class="scribble">{{ entry.scribble }}</span>
       </button>

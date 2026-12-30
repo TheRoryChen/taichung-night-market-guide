@@ -55,12 +55,14 @@ const app = Vue.createApp({
       username: "",
       nicknameDraft: "",
       collectedIds: [],
-      visits: {}, // spot id -> { date, note }
+      visits: {}, // spot id -> { date, note, photoUrl }
       visitDraft: { date: "", note: "" }, // what is typed on the ticket
       stripAtStart: true, // the photo strip's arrows switch off at the ends
       stripAtEnd: true,
       removeAskedFor: "", // spot whose removal needs a second tap
       picture: null, // the passport picture, once made
+      // The window that asks for a picture before stamping.
+      asking: { spot: null, blob: null, preview: "", error: "" },
       busySpotId: "", // stops a double click sending "collect" twice
 
       notice: "",
@@ -198,6 +200,7 @@ const app = Vue.createApp({
       return this.collectedIds.includes(spot._id);
     },
 
+    // The big button on the ticket: asks for a picture first, or removes.
     async toggleCollect(spot) {
       if (!this.username) {
         this.showNotice("Type a nickname first, then collect.", true);
@@ -205,12 +208,85 @@ const app = Vue.createApp({
         return;
       }
       const saved = this.visits[spot._id];
-      if (this.isCollected(spot) && saved && saved.note && this.removeAskedFor !== spot._id) {
+      if (!this.isCollected(spot)) {
+        this.askForPhoto(spot);
+        return;
+      }
+      if (saved && (saved.note || saved.photoUrl) && this.removeAskedFor !== spot._id) {
         this.removeAskedFor = spot._id;
-        this.showNotice("Tap again to remove the stamp and its note.", true);
+        this.showNotice("Tap again to remove the stamp with its note and picture.", true);
         return;
       }
       this.removeAskedFor = "";
+      await this.sendCollect(spot, null);
+    },
+
+    askForPhoto(spot) {
+      this.asking = { spot: spot, blob: null, preview: "", error: "" };
+      this.$refs.photoAsk.showModal(); // the browser handles Escape and focus
+    },
+
+    // Also runs after Escape, so the preview never stays in memory.
+    closeAsk() {
+      if (this.asking.preview) URL.revokeObjectURL(this.asking.preview);
+      this.asking = { spot: null, blob: null, preview: "", error: "" };
+    },
+
+    async choosePhoto(event) {
+      const file = event.target.files[0];
+      event.target.value = ""; // so choosing the same file again still counts
+      if (!file) return;
+      const asking = this.asking;
+      try {
+        const blob = await window.shrinkToJpeg(file);
+        if (asking !== this.asking) return; // closed while we were reading it
+        if (asking.preview) URL.revokeObjectURL(asking.preview);
+        asking.blob = blob;
+        asking.preview = URL.createObjectURL(blob);
+        asking.error = "";
+      } catch (error) {
+        asking.error = "That file could not be read as a picture.";
+      }
+    },
+
+    async stampNow() {
+      const { spot, blob } = this.asking;
+      this.$refs.photoAsk.close();
+      if (spot && !this.isCollected(spot)) await this.sendCollect(spot, blob);
+    },
+
+    async sendPhoto(spot, blob) {
+      const body = new FormData();
+      body.append("username", this.username);
+      body.append("spotId", spot._id);
+      body.append("image", blob, "picture.jpg");
+      const passport = await callApi("/api/passport/photo", { method: "POST", body: body });
+      this.keepVisit(spot, passport.visits[spot._id]);
+    },
+
+    // From the ticket of a stamp you already have.
+    async changePhoto(spot, event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      this.busySpotId = spot._id;
+      try {
+        let blob;
+        try {
+          blob = await window.shrinkToJpeg(file);
+        } catch (error) {
+          throw new Error("That file could not be read as a picture.");
+        }
+        await this.sendPhoto(spot, blob);
+        this.showNotice("Picture saved. Tap the stamp in your scrapbook to see it.", false);
+      } catch (error) {
+        this.showNotice(error.message, true);
+      }
+      this.busySpotId = "";
+    },
+
+    // Adds or removes the stamp, then sends its picture if there is one.
+    async sendCollect(spot, blob) {
       this.busySpotId = spot._id;
       this.selectedId = spot._id;
       try {
@@ -222,6 +298,13 @@ const app = Vue.createApp({
         this.collectedIds = isNew ? others.concat(spot._id) : others;
         this.keepVisit(spot, passport.visits[spot._id]);
         this.showNotice((isNew ? "Collected " : "Removed ") + spot.englishName + ".", false);
+        if (isNew && blob) {
+          try {
+            await this.sendPhoto(spot, blob);
+          } catch (error) {
+            throw new Error("Stamp collected, but the picture was not saved. Add it again on the ticket.");
+          }
+        }
         // The reward only plays for a new stamp.
         if (isNew && window.StampReward) {
           window.StampReward.play({ image: this.stampImage(spot), name: spot.localName + " " + spot.englishName, points: this.points, rank: this.rankName });

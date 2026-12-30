@@ -3,7 +3,7 @@
 //   1. Three NeDB databases in ./data/: spots, passports and scrapbook items
 //   2. Seeding the spots from seed/spots.json when the database is empty
 //   3. Serving the frontend from ./public and uploaded photos from ./data/uploads
-//   4. The eight REST API routes the Vue app talks to
+//   4. The nine REST API routes the Vue app talks to
 //
 // Known limitation: Render's free tier has no persistent disk, so ./data/ is
 // wiped on restart or after idle time. Spots are re-seeded; ink reports,
@@ -83,6 +83,13 @@ async function seedDemoIfEmpty() {
 
   const seedDir = path.join(__dirname, "seed");
   const demo = JSON.parse(fs.readFileSync(path.join(seedDir, "demo.json"), "utf8"));
+  // Give the demo visits their pictures, under new file names like real uploads.
+  for (const visit of Object.values(demo.visits)) {
+    if (!visit.photo) continue;
+    const photoName = crypto.randomUUID() + ".jpg";
+    await fs.promises.copyFile(path.join(seedDir, "demo", visit.photo), path.join(UPLOAD_DIR, photoName));
+    visit.photo = photoName;
+  }
   await passportsDb.insertAsync({ username: demo.username, collectedSpotIds: demo.collectedSpotIds, visits: demo.visits });
   for (const item of demo.items) {
     const fileName = crypto.randomUUID() + ".jpg";
@@ -152,12 +159,21 @@ function cleanDate(rawDate) {
 }
 
 // Points are not stored. We work them out every time, so they can never get out
-// of step with the collected stamps. "visits" holds the date and note of each.
+// of step with the collected stamps. "visits" holds the date, note and picture of
+// each. The browser gets the picture's address, not its file name on our disk.
 function buildPassportResponse(username, passport) {
+  const visits = {};
+  for (const [spotId, visit] of Object.entries(passport.visits || {})) {
+    visits[spotId] = {
+      date: visit.date,
+      note: visit.note || "",
+      photoUrl: visit.photo ? "/uploads/" + visit.photo : null,
+    };
+  }
   return {
     username: username,
     collectedSpotIds: passport.collectedSpotIds,
-    visits: passport.visits || {},
+    visits: visits,
     points: passport.collectedSpotIds.length * POINTS_PER_STAMP,
   };
 }
@@ -172,11 +188,14 @@ async function getPassport(username) {
 // We change just this one stamp ($addToSet / $pull) instead of saving the whole
 // list. Saving the whole list lost stamps when two requests arrived together,
 // because the second one overwrote the first.
-// A new stamp remembers the day; removing a stamp also forgets its note.
+// A new stamp remembers the day; removing a stamp also forgets its note and
+// deletes its picture.
 async function toggleStamp(username, spotId, date) {
-  const collected = (await getPassport(username)).collectedSpotIds;
+  const passport = await getPassport(username);
   let change;
-  if (collected.includes(spotId)) {
+  let oldPhoto = null;
+  if (passport.collectedSpotIds.includes(spotId)) {
+    oldPhoto = photoOfVisit(passport, spotId);
     change = { $pull: { collectedSpotIds: spotId }, $unset: { ["visits." + spotId]: true } };
   } else {
     change = { $addToSet: { collectedSpotIds: spotId } };
@@ -184,6 +203,27 @@ async function toggleStamp(username, spotId, date) {
   }
   // upsert: true creates the passport on the first stamp.
   await passportsDb.updateAsync({ username: username }, change, { upsert: true });
+  await deleteUpload(oldPhoto);
+}
+
+// The file name of the picture kept with one stamp, or null.
+function photoOfVisit(passport, spotId) {
+  const visit = (passport.visits || {})[spotId];
+  return (visit && visit.photo) || null;
+}
+
+// We choose the file name ourselves. Using the visitor's name for the file
+// could overwrite other files.
+async function saveUpload(buffer) {
+  const fileName = crypto.randomUUID() + ".jpg";
+  await fs.promises.writeFile(path.join(UPLOAD_DIR, fileName), buffer);
+  return fileName;
+}
+
+async function deleteUpload(fileName) {
+  if (!fileName) return;
+  // force: true means "no error if the file is already gone".
+  await fs.promises.rm(path.join(UPLOAD_DIR, fileName), { force: true });
 }
 
 // Every JPEG file starts with these three bytes. The file name and the type the
@@ -318,7 +358,35 @@ app.post("/api/passport/visit", async (req, res) => {
     return res.status(400).json({ error: "Collect this stamp first" });
   }
 
-  await passportsDb.updateAsync({ username: username }, { $set: { ["visits." + spot._id]: { date: date, note: note } } });
+  await passportsDb.updateAsync({ username: username }, {
+    // Only these two, so the visit keeps its picture.
+    $set: { ["visits." + spot._id + ".date"]: date, ["visits." + spot._id + ".note"]: note },
+  });
+  res.json(buildPassportResponse(username, await getPassport(username)));
+});
+
+// The picture that goes with a stamp. A new one replaces the old one.
+app.post("/api/passport/photo", upload.single("image"), async (req, res) => {
+  const body = req.body || {};
+  const username = cleanUsername(body.username);
+  if (!username) {
+    return res.status(400).json({ error: USERNAME_ERROR });
+  }
+  const spot = await findSpot(body.spotId);
+  if (!spot) {
+    return res.status(404).json({ error: "Spot not found" });
+  }
+  if (!req.file || !isJpeg(req.file.buffer)) {
+    return res.status(400).json({ error: "image must be a JPEG file" });
+  }
+  const passport = await getPassport(username);
+  if (!passport.collectedSpotIds.includes(spot._id)) {
+    return res.status(400).json({ error: "Collect this stamp first" });
+  }
+
+  const fileName = await saveUpload(req.file.buffer);
+  await passportsDb.updateAsync({ username: username }, { $set: { ["visits." + spot._id + ".photo"]: fileName } });
+  await deleteUpload(photoOfVisit(passport, spot._id));
   res.json(buildPassportResponse(username, await getPassport(username)));
 });
 
@@ -381,11 +449,7 @@ app.post("/api/scrapbook", upload.single("image"), async (req, res) => {
     return res.status(400).json({ error: "Scrapbook is full (" + MAX_ITEMS_PER_USER + " items)" });
   }
 
-  // We choose the file name ourselves. Using the visitor's name for the file
-  // could overwrite other files.
-  const fileName = crypto.randomUUID() + ".jpg";
-  await fs.promises.writeFile(path.join(UPLOAD_DIR, fileName), req.file.buffer);
-
+  const fileName = await saveUpload(req.file.buffer);
   const item = await scrapbookDb.insertAsync({
     username: username,
     kind: body.kind,
@@ -412,8 +476,7 @@ app.delete("/api/scrapbook/:id", async (req, res) => {
   }
 
   await scrapbookDb.removeAsync({ _id: item._id }, {});
-  // force: true means "no error if the file is already gone".
-  await fs.promises.rm(path.join(UPLOAD_DIR, item.fileName), { force: true });
+  await deleteUpload(item.fileName);
   res.json({ deleted: item._id });
 });
 

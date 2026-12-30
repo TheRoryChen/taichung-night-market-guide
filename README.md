@@ -21,7 +21,7 @@ passport and scrapbook.
 - A date and note for each visit, and a passport picture you can download or share
 - Scrapbook pages in date order, taped in crooked, showing everything or one kind
 - Leather scrapbook that wears as you collect, as a 3D book with pages that bend as they turn (drag, arrows or buttons)
-- 3D stamp when you collect (Three.js)
+- 3D stamp when you collect (Three.js), with your own picture kept behind the stamp: tap it in the scrapbook
 - Passport with points and ranks
 - Scroll animations (GSAP ScrollTrigger)
 
@@ -29,7 +29,7 @@ passport and scrapbook.
 
 | File | Does |
 | --- | --- |
-| `server.js` | Express server, NeDB databases, the eight API routes |
+| `server.js` | Express server, NeDB databases, the nine API routes |
 | `seed/` | Starting data: 35 stamp spots and the demo scrapbook |
 | `public/index.html`, `public/css/style.css` | The page |
 | `public/js/` | One file per feature |
