@@ -1,7 +1,7 @@
 # References and Credits
 
 Updated whenever something is added. References for the earlier night-market
-version of this project are in Git history (commit `6e12f6e`).
+version of this project are in Git history (commit `abc6a79`).
 
 ## Libraries
 
