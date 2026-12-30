@@ -29,10 +29,10 @@ passport and scrapbook.
 
 | File | Does |
 | --- | --- |
-| `server.js` | Express server, NeDB databases, the seven API routes |
+| `server.js` | Express server, NeDB databases, the eight API routes |
 | `seed/` | Starting data: 35 stamp spots and the demo scrapbook |
 | `public/index.html`, `public/css/style.css` | The page |
-| `public/js/` | One file per feature (see `CHECKOFF.md`) |
+| `public/js/` | One file per feature |
 | `public/images/spots/`, `public/data/photos.json` | Place photos and their credits |
 | `3d/` | Blender files and the scripts that build them |
 

@@ -123,5 +123,4 @@ No code or design was copied from another website or tutorial.
 ## AI assistance
 
 Claude (Anthropic) wrote the code, the Blender scripts and the sample drawings, following my brief.
-Prompts, bugs and fixes are recorded in [DEV_LOG.md](DEV_LOG.md). My own notes on local-model work
-are in its "Local AI" section.
+Prompts, bugs and fixes are recorded in a separate development log.
